@@ -1,0 +1,24 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Unity YAML files (Force Text serialization enabled)
+*.cs text diff=csharp
+*.shader text
+*.cginc text
+*.hlsl text
+*.mat merge=unityyamlmerge eol=lf
+*.anim merge=unityyamlmerge eol=lf
+*.unity merge=unityyamlmerge eol=lf
+*.prefab merge=unityyamlmerge eol=lf
+*.asset merge=unityyamlmerge eol=lf
+*.meta text eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.pdf binary
+*.fbx binary
+*.glb binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
