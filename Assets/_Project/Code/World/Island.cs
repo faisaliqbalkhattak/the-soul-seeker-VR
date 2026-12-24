@@ -16,12 +16,20 @@ namespace SoulSeeker
         [SerializeField] private float _wispInterval = 12f;
         [SerializeField] private int _maxWisps = 2;
         [SerializeField] private int _attackTokens = 2;
-        [SerializeField] private bool _spawnOnStart = true;
+        [SerializeField] private float _spawnDelay;
+        [Tooltip("Sends one wisp after the first kill, to teach boosting")]
+        [SerializeField] private bool _wispOnFirstKill;
+        [Tooltip("Attacks are telegraphed for twice as long until the player has parried once")]
+        [SerializeField] private bool _teachParry;
+
+        private static readonly List<Island> Active = new List<Island>();
+        public static IReadOnlyList<Island> All => Active;
 
         private readonly List<HuskController> _enemies = new List<HuskController>();
         private readonly List<SoulWisp> _wisps = new List<SoulWisp>();
         private readonly HashSet<HuskController> _tokens = new HashSet<HuskController>();
-        private float _wispTimer;
+        private float _wispTimer, _age;
+        private bool _spawned, _sentFirstWisp, _parryLearned;
 
         public IReadOnlyList<HuskController> Enemies => _enemies;
         public bool IsCleared { get; private set; }
@@ -33,16 +41,40 @@ namespace SoulSeeker
             get { for (int i = 0; i < _enemies.Count; i++) if (_enemies[i] != null && _enemies[i].HasNoticed) return true; return false; }
         }
 
-        private void Start() { if (_spawnOnStart) SpawnAll(); }
+        public bool HasWisp => _wisps.Count > 0;
+        public bool SlowTelegraphs => _teachParry && !_parryLearned && PlayerRig.Instance != null && PlayerRig.Instance.stats.Boosted;
+        public void ParryLearned() => _parryLearned = true;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => Active.Clear();
+
+        private void OnEnable() => Active.Add(this);
+        private void OnDisable() => Active.Remove(this);
+
+        /// True for a point standing on this island.
+        public bool Contains(Vector3 point)
+        {
+            Vector3 d = point - transform.position;
+            float reach = _radius + 1.5f;
+            return d.x * d.x + d.z * d.z < reach * reach && Mathf.Abs(d.y) < 1.7f;
+        }
+
+        public static Island At(Vector3 point)
+        {
+            for (int i = 0; i < Active.Count; i++) if (Active[i].Contains(point)) return Active[i];
+            return null;
+        }
 
         public void SpawnAll()
         {
+            _spawned = true;
             foreach (var s in _spawns)
             {
                 if (s.prefab == null) continue;
                 var husk = Instantiate(s.prefab, transform.TransformPoint(s.localPosition), Quaternion.Euler(0f, s.yaw, 0f), transform);
                 husk.Init(s.data, this);
                 husk.Died += OnDied;
+                if (_spawnDelay > 0f && CombatFx.Instance != null) CombatFx.Instance.Hit(husk.transform.position + Vector3.up, Vector3.up, s.data.bodyColour, true);
                 _enemies.Add(husk);
             }
             IsCleared = _enemies.Count == 0;
@@ -50,6 +82,12 @@ namespace SoulSeeker
 
         private void Update()
         {
+            if (!_spawned)
+            {
+                _age += Time.deltaTime;
+                if (_age >= _spawnDelay) SpawnAll();
+                return;
+            }
             if (IsCleared || !InCombat) return;
             _wispTimer += Time.deltaTime;
             if (_wispTimer < _wispInterval || _wisps.Count >= _maxWisps) return;
@@ -106,7 +144,15 @@ namespace SoulSeeker
 
         private void OnDied(HuskController husk)
         {
-            for (int i = 0; i < _enemies.Count; i++) if (_enemies[i] != null && _enemies[i].IsAlive) return;
+            for (int i = 0; i < _enemies.Count; i++)
+            {
+                if (_enemies[i] == null || !_enemies[i].IsAlive) continue;
+                if (!_wispOnFirstKill || _sentFirstWisp) return;
+                _sentFirstWisp = true;
+                Vector3 from = PlayerRig.Instance != null ? PlayerRig.Instance.FeetPosition : transform.position;
+                SpawnWisp(Vector3.Lerp(from, transform.position, 0.5f) + Vector3.up * 1.2f);
+                return;
+            }
             if (IsCleared) return;
             IsCleared = true;
             if (CombatFx.Instance != null) CombatFx.Instance.Clear(transform.position + Vector3.up);

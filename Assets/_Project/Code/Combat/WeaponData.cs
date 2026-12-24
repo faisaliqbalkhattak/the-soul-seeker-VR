@@ -30,6 +30,9 @@ namespace SoulSeeker
         public float heavyHoldTime = 0.5f;
         public Vector3 restPosition;
         public Vector3 restEuler = new Vector3(-50f, 0f, 0f);
+        [Tooltip("Blade held across the body while parrying")]
+        public Vector3 guardPosition = new Vector3(0.05f, 0.05f, 0.05f);
+        public Vector3 guardEuler = new Vector3(-22f, -78f, 0f);
         public int requiredPlayerLevel = 1;
     }
 }

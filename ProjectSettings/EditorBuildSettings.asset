@@ -6,9 +6,15 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/10_Level1.unity
+    guid: ba1af5d0f444614439d1e79d64f1937b
+  - enabled: 1
+    path: Assets/_Project/Scenes/20_Level2.unity
+    guid: 58aafa9fb53bfd144a8d94ef238ca701
+  - enabled: 0
     path: Assets/Scenes/Level1_ShatteredCourtyard.unity
     guid: 210aae2418c21bd44b1eef2428b3f76a
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Level2_AshenGrove.unity
     guid: 09b507cb5e7dfb94b8865c71941d935f
   m_configObjects:

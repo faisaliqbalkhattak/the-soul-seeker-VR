@@ -25,7 +25,7 @@ namespace SoulSeeker.EditorTools
         [MenuItem("Soul Seeker/Build Everything")]
         public static void BuildEverything()
         {
-            ConfigureXR(); ImportSettings(); BuildMaterials(); BuildData(); BuildAnimator(); BuildPrefabs(); BuildGym();
+            ConfigureXR(); ImportSettings(); BuildMaterials(); BuildData(); BuildAnimator(); BuildPrefabs(); BuildGym(); BuildLevels();
             Debug.Log("Soul Seeker: build everything finished");
         }
 
@@ -92,6 +92,7 @@ namespace SoulSeeker.EditorTools
         [MenuItem("Soul Seeker/Steps/1 Configure XR")]
         public static void ConfigureXR()
         {
+            PlayerSettings.runInBackground = true; // otherwise the view freezes when a headset menu takes focus
             var general = AssetDatabase.LoadMainAssetAtPath("Assets/XR/XRGeneralSettingsPerBuildTarget.asset");
             if (general != null) EditorBuildSettings.AddConfigObject("com.unity.xr.management.loader_settings", general, true);
             var openxr = AssetDatabase.LoadMainAssetAtPath("Assets/XR/Settings/OpenXR Package Settings.asset");
@@ -168,6 +169,9 @@ namespace SoulSeeker.EditorTools
             MakeMat("MAT_Shard", "Universal Render Pipeline/Particles/Unlit", Color.white);
             MakeMat("MAT_Trail", "Universal Render Pipeline/Particles/Unlit", Color.white);
             MakeMat("MAT_EyeOverlay", "SoulSeeker/EyeOverlay", Color.white);
+            MakeMat("MAT_Beacon", "SoulSeeker/Glow", new Color(0.247f, 0.722f, 1f, 0.55f));
+            var blob = MakeMat("MAT_Blob", "SoulSeeker/Glow", new Color(0.05f, 0.07f, 0.15f, 0.5f));
+            blob.SetFloat("_Disc", 1f); blob.SetFloat("_Blend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             if (Asset<Texture2D>(Root + "Art/Kuero/T_Ninja_D.png") != null)
             {
                 var k = MakeMat("MAT_Kuero", "Universal Render Pipeline/Simple Lit", Color.white);

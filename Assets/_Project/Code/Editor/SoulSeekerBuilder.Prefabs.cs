@@ -49,6 +49,79 @@ namespace SoulSeeker.EditorTools
             return SaveMesh(name, v, t);
         }
 
+        /// Builds one flat-shaded mesh out of simple convex parts.
+        private class Parts
+        {
+            private readonly List<Vector3> _v = new List<Vector3>();
+            private readonly List<int> _t = new List<int>();
+
+            public Parts Box(Vector3 centre, Vector3 size, Vector3 euler = default)
+            {
+                var m = Matrix4x4.TRS(centre, Quaternion.Euler(euler), size * 0.5f);
+                var p = new Vector3[8];
+                for (int i = 0; i < 8; i++) p[i] = m.MultiplyPoint3x4(new Vector3((i & 1) * 2 - 1, (i >> 1 & 1) * 2 - 1, (i >> 2 & 1) * 2 - 1));
+                return Convex(p, new[] { new[] { 0, 1, 3, 2 }, new[] { 4, 5, 7, 6 }, new[] { 0, 1, 5, 4 }, new[] { 2, 3, 7, 6 }, new[] { 0, 2, 6, 4 }, new[] { 1, 3, 7, 5 } });
+            }
+
+            public Parts Prism(Vector3 a, Vector3 b, float radiusA, float radiusB, int sides = 6)
+            {
+                var r = Quaternion.LookRotation(b - a); var p = new Vector3[sides * 2]; var faces = new List<int[]>();
+                for (int i = 0; i < sides; i++)
+                {
+                    float w = i * Mathf.PI * 2f / sides; var d = r * new Vector3(Mathf.Cos(w), Mathf.Sin(w), 0f); int j = (i + 1) % sides;
+                    p[i] = a + d * radiusA; p[i + sides] = b + d * radiusB;
+                    faces.Add(new[] { i, j, j + sides, i + sides });
+                }
+                faces.Add(Enumerable.Range(0, sides).ToArray()); faces.Add(Enumerable.Range(sides, sides).ToArray());
+                return Convex(p, faces);
+            }
+
+            public Parts Convex(Vector3[] p, IEnumerable<int[]> faces)
+            {
+                int n = _v.Count; var middle = Vector3.zero; foreach (var q in p) middle += q / p.Length;
+                _v.AddRange(p);
+                foreach (var f in faces)
+                    for (int i = 1; i < f.Length - 1; i++)
+                    {
+                        Vector3 x = p[f[0]], y = p[f[i]], z = p[f[i + 1]];
+                        bool outward = Vector3.Dot(Vector3.Cross(y - x, z - x), x - middle) > 0f;
+                        _t.Add(n + f[0]); _t.Add(n + (outward ? f[i] : f[i + 1])); _t.Add(n + (outward ? f[i + 1] : f[i]));
+                    }
+                return this;
+            }
+
+            public Mesh Save(string name) => SaveMesh(name, _v, _t);
+        }
+
+        private static Mesh Shard() => new Parts().Convex(
+            new[] { new Vector3(0, .8f, 0), new Vector3(.05f, -.7f, .04f), new Vector3(.26f, .05f, 0), new Vector3(-.2f, -.05f, .02f), new Vector3(0, 0, .16f), new Vector3(.02f, .02f, -.14f) },
+            new[] { new[] { 0, 2, 4 }, new[] { 0, 4, 3 }, new[] { 0, 3, 5 }, new[] { 0, 5, 2 }, new[] { 1, 2, 4 }, new[] { 1, 4, 3 }, new[] { 1, 3, 5 }, new[] { 1, 5, 2 } }).Save("Mesh_Shard");
+
+        private static readonly float[] Fingers = { -.033f, -.011f, .011f, .033f };
+
+        /// A closed fist whose grip runs along local Y.
+        private static void Fist(Transform parent, bool right, Vector3 euler)
+        {
+            float s = right ? 1f : -1f; string side = right ? "R" : "L";
+            var glove = new Parts().Box(new Vector3(.012f * s, 0, -.012f), new Vector3(.05f, .088f, .07f)).Box(new Vector3(-.018f * s, .052f, .012f), new Vector3(.022f, .022f, .06f), new Vector3(0, 12 * s, 0));
+            var plates = new Parts().Box(new Vector3(.04f * s, 0, -.008f), new Vector3(.012f, .084f, .072f));
+            foreach (float y in Fingers)
+            {
+                glove.Box(new Vector3(-.004f * s, y, .034f), new Vector3(.056f, .0195f, .024f)).Box(new Vector3(-.026f * s, y, .012f), new Vector3(.016f, .0185f, .04f));
+                plates.Box(new Vector3(.02f * s, y, .046f), new Vector3(.032f, .017f, .012f));
+            }
+            var fist = Child(parent, "Fist", Vector3.zero, euler).transform;
+            Shape(fist, "Glove", glove.Save("Mesh_FistGlove" + side), Mat("MAT_Grip"), Vector3.zero, Vector3.zero, Vector3.one);
+            Shape(fist, "Plates", plates.Save("Mesh_FistPlates" + side), Mat("MAT_Metal"), Vector3.zero, Vector3.zero, Vector3.one);
+        }
+
+        private static void Forearm(Transform parent)
+        {
+            var arm = Child(parent, "Forearm").transform;
+            Shape(arm, "Sleeve", new Parts().Prism(new Vector3(0, -.012f, -.03f), new Vector3(0, -.03f, -.27f), .03f, .043f).Save("Mesh_Sleeve"), Mat("MAT_Grip"), Vector3.zero, Vector3.zero, Vector3.one);
+            Shape(arm, "Bracer", new Parts().Prism(new Vector3(0, -.014f, -.055f), new Vector3(0, -.019f, -.1f), .052f, .041f).Prism(new Vector3(0, -.02f, -.115f), new Vector3(0, -.03f, -.25f), .043f, .051f).Save("Mesh_Bracer"), Mat("MAT_Metal"), Vector3.zero, Vector3.zero, Vector3.one);
+        }
+
         private static Mesh Ring(string name, float inner, float outer, int segments)
         {
             var v = new List<Vector3>(); var t = new List<int>();
@@ -103,8 +176,14 @@ namespace SoulSeeker.EditorTools
         private static void BuildWisp()
         {
             var go = new GameObject("SoulWisp");
-            Shape(go.transform, "Core", Sphere, Mat("MAT_White"), Vector3.zero, Vector3.zero, Vector3.one * .11f);
-            Shape(go.transform, "Glow", Sphere, Mat("MAT_Soul"), Vector3.zero, Vector3.zero, Vector3.one * .16f).GetComponent<MeshRenderer>().sharedMaterial = Mat("MAT_Soul");
+            var ball = Asset<GameObject>("Assets/Prefabs/SpiritBall.prefab");   // the team's soul ball, made fist-sized
+            if (ball != null)
+            {
+                var look = (GameObject)PrefabUtility.InstantiatePrefab(ball, go.transform);
+                foreach (var c in look.GetComponentsInChildren<Collider>()) c.enabled = false;
+                look.transform.localScale = Vector3.one * (.2f / Mathf.Max(.01f, Deep(look.transform, "Core").GetComponent<Renderer>().bounds.size.y));
+            }
+            else Shape(go.transform, "Core", Sphere, Mat("MAT_Soul"), Vector3.zero, Vector3.zero, Vector3.one * .16f);
             var trail = go.AddComponent<TrailRenderer>();
             trail.sharedMaterial = Mat("MAT_Trail"); trail.time = .5f; trail.startWidth = .13f; trail.endWidth = 0f;
             trail.startColor = new Color(.25f, .72f, 1f, .7f); trail.endColor = new Color(.25f, .72f, 1f, 0f);
@@ -122,7 +201,7 @@ namespace SoulSeeker.EditorTools
             var em = ps.emission; em.enabled = false; var sh = ps.shape; sh.enabled = false;
             var size = ps.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 1), new Keyframe(.6f, .8f), new Keyframe(1, 0)));
             var rot = ps.rotationOverLifetime; rot.enabled = true; rot.separateAxes = true; rot.x = 4; rot.y = 5; rot.z = 3;
-            var r = ps.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.Mesh; r.mesh = Cube; r.sharedMaterial = Mat("MAT_Shard");
+            var r = ps.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.Mesh; r.mesh = Shard(); r.sharedMaterial = Mat("MAT_Shard");
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return ps;
         }
@@ -188,6 +267,8 @@ namespace SoulSeeker.EditorTools
 
             model.transform.localRotation = rest;
 
+            Shape(root.transform, "Blob shadow", Quad, Mat("MAT_Blob"), new Vector3(0, .03f, 0), new Vector3(90, 0, 0), new Vector3(1.3f, 1.3f, 1));
+
             var bar = Child(root.transform, "Health bar", new Vector3(0, 2.08f, 0)); bar.AddComponent<FaceCamera>();
             Shape(bar.transform, "Back", Quad, Mat("MAT_Dark"), Vector3.zero, Vector3.zero, new Vector3(.52f, .06f, 1));
             var fill = Child(bar.transform, "Fill", new Vector3(-.25f, 0, -.005f));
@@ -195,8 +276,8 @@ namespace SoulSeeker.EditorTools
 
             Set(husk, "_animator", anim); Set(husk, "_renderers", skins); Set(husk, "_blade", blade); Set(husk, "_armourPieces", armour.ToArray());
             Set(husk, "_healthBar", bar); Set(husk, "_healthFill", fill.transform); Set(husk, "_data", Asset<EnemyData>(Root + "Data/Enemy_L" + (boss ? 5 : 1) + ".asset"));
-            var attacks = new List<HuskController.AttackAnimation> { new HuskController.AttackAnimation { state = "AttackA", impactTime = .3f }, new HuskController.AttackAnimation { state = "AttackB", impactTime = .3f } };
-            if (boss) attacks.Add(new HuskController.AttackAnimation { state = "AttackC", impactTime = .55f });
+            var attacks = new List<HuskController.AttackAnimation> { new HuskController.AttackAnimation { state = "AttackA", impactTime = .24f }, new HuskController.AttackAnimation { state = "AttackB", impactTime = .26f } };
+            if (boss) attacks.Add(new HuskController.AttackAnimation { state = "AttackC", impactTime = .42f });
             Set(husk, "_attacks", attacks.ToArray());
             Save(root, boss ? "Sarab" : "Husk");
         }
@@ -224,7 +305,18 @@ namespace SoulSeeker.EditorTools
                     var smooth = so.FindProperty("m_SmoothMotionEnabled"); if (smooth != null) smooth.boolValue = hand == left;
                     so.ApplyModifiedPropertiesWithoutUndo();
                 }
-            foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (t.name == "Teleport Interactor") t.gameObject.SetActive(false);
+            // The game shows gauntlets instead of controllers, and moves only by walking, turning and leap pads.
+            var unused = new[] { "Teleport Interactor", "Near-Far Interactor", "Poke Interactor", "Left Controller Visual", "Right Controller Visual", "Teleportation", "Climb", "Jump", "Grab Move" };
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) if (unused.Contains(t.name)) t.gameObject.SetActive(false);
+            foreach (var m in go.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (m == null || !m.GetType().Name.EndsWith("Provider")) continue;
+                var so = new SerializedObject(m);
+                var speed = so.FindProperty("m_MoveSpeed"); if (speed != null && speed.propertyType == SerializedPropertyType.Float) speed.floatValue = 2f;
+                var turn = so.FindProperty("m_TurnSpeed"); if (turn != null) turn.floatValue = 75f;
+                var around = so.FindProperty("m_EnableTurnAround"); if (around != null) around.boolValue = false;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             var stats = go.AddComponent<PlayerStats>(); Set(stats, "_tuning", Asset<PlayerTuning>(Root + "Data/PlayerTuning.asset"));
             var input = go.AddComponent<SoulInput>(); var rig = go.AddComponent<PlayerRig>(); var weapon = go.AddComponent<WeaponController>();
@@ -232,8 +324,12 @@ namespace SoulSeeker.EditorTools
             rig.head = head; rig.leftHand = left; rig.rightHand = right; rig.stats = stats; rig.input = input; rig.weapon = weapon;
             rig.leftHaptics = left.GetComponentInChildren<HapticImpulsePlayer>(true); rig.rightHaptics = right.GetComponentInChildren<HapticImpulsePlayer>(true);
 
-            var katana = MakeWeapon(right, "Katana", Blade("Mesh_Katana", .14f, 1f, .045f, .014f, .07f, 10), .16f, 1f, -.12f, .14f, .03f, true);
-            var spear = MakeWeapon(right, "Spear", Blade("Mesh_SpearTip", 1.3f, 1.65f, .09f, .03f, 0f, 4), .7f, 1.65f, -.75f, 1.32f, .03f, false);
+            var grip = Child(right, "Hand", new Vector3(0, 0, -.03f)).transform; Forearm(grip);
+            var empty = Child(left, "Hand", new Vector3(0, 0, -.03f)).transform; Forearm(empty); Fist(empty, false, new Vector3(25, 0, 0));
+
+            var katana = MakeWeapon(grip, "Katana", Blade("Mesh_Katana", .14f, 1f, .045f, .014f, .07f, 10), .16f, 1f, -.12f, .14f, .03f, true);
+            var spear = MakeWeapon(grip, "Spear", Blade("Mesh_SpearTip", 1.3f, 1.65f, .09f, .03f, 0f, 4), .7f, 1.65f, -.75f, 1.32f, .03f, false);
+            Fist(katana[0], true, new Vector3(90, 0, 0)); Fist(spear[0], true, new Vector3(90, 0, 0));
             spear[0].gameObject.SetActive(false);
             Set(weapon, "_rig", rig); Set(weapon, "_data", Asset<WeaponData>(Root + "Data/Weapon_Katana.asset")); Set(weapon, "_pivot", katana[0]);
             Set(weapon, "_bladeBase", katana[1]); Set(weapon, "_bladeTip", katana[2]); Set(weapon, "_trail", katana[2].GetComponent<TrailRenderer>()); Set(weapon, "_swingClip", Clip("Swing"));
@@ -246,6 +342,7 @@ namespace SoulSeeker.EditorTools
             Set(abilities, "_rig", rig); Set(abilities, "_blastRing", ring.transform);
             Set(leap, "_rig", rig); Set(leap, "_body", go.GetComponent<CharacterController>()); Set(leap, "_locomotion", loco != null ? loco.gameObject : null); Set(leap, "_fader", fader);
             Set(debug, "_rig", rig); Set(debug, "_abilities", abilities);
+            var guard = go.AddComponent<EdgeGuard>(); Set(guard, "_rig", rig); Set(guard, "_leap", leap); Set(guard, "_body", go.GetComponent<CharacterController>());
 
             // Wrist display: three bars above the left controller, tilted toward the face.
             var hud = Child(left, "Wrist HUD", new Vector3(0, .07f, -.04f), new Vector3(55, 0, 0)); var w = hud.AddComponent<WristHud>();

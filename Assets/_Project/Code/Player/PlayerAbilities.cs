@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace SoulSeeker
@@ -10,9 +11,11 @@ namespace SoulSeeker
         [SerializeField] private float _parryRange = 3.2f;
 
         private readonly Collider[] _found = new Collider[32];
-        private float _guard, _parryCooldown, _blastCooldown, _hold, _ring = -1f;
+        private float _guard, _pose, _parryCooldown, _blastCooldown, _hold, _ring = -1f;
         private bool _firedThisHold;
 
+        public event Action Parried;
+        public event Action Blasted;
         public bool Guarding => _guard > 0f;
         public float BlastCharge => Mathf.Clamp01(_hold / _rig.stats.Tuning.blastHoldTime);
 
@@ -22,6 +25,8 @@ namespace SoulSeeker
             _parryCooldown -= dt; _blastCooldown -= dt;
             if (_rig.input.Parry.WasPressedThisFrame()) TryParry();
             if (_guard > 0f) { _guard -= dt; CheckParry(); }
+            if (_pose > 0f) _pose -= dt;
+            _rig.weapon.GuardPose = _pose > 0f;
             UpdateGesture(dt);
             UpdateRing(dt);
         }
@@ -30,7 +35,7 @@ namespace SoulSeeker
         {
             if (_parryCooldown > 0f || BothHandsGripping()) return;
             if (!_rig.stats.Boosted) { _rig.Pulse(true, 0.1f, 0.03f); return; }
-            _guard = _rig.stats.Tuning.parryGuardTime;
+            _guard = _pose = _rig.stats.Tuning.parryGuardTime;
             _parryCooldown = _rig.stats.Tuning.parryCooldown;
         }
 
@@ -42,10 +47,11 @@ namespace SoulSeeker
                 var husk = _found[i].GetComponentInParent<HuskController>();
                 if (husk == null || !husk.CanBeParried) continue;
                 husk.Parried();
-                _guard = 0f;
+                _guard = 0f; _pose = 0.3f;
                 _rig.stats.AddSoul(_rig.stats.Tuning.soulPerParry);
                 _rig.PulseBoth(0.7f, 0.15f);
                 if (CombatFx.Instance != null) CombatFx.Instance.Parry(_rig.rightHand.position + _rig.rightHand.forward * 0.4f);
+                Parried?.Invoke();
                 return;
             }
         }
@@ -77,6 +83,7 @@ namespace SoulSeeker
             var t = _rig.stats.Tuning;
             if (!free && !_rig.stats.TrySpendSoul(t.blastCost)) { _rig.PulseBoth(0.1f, 0.05f); return; }
             _blastCooldown = t.blastCooldown;
+            Blasted?.Invoke();
             float radius = _rig.stats.Current.blastRadius;
             Vector3 centre = _rig.FeetPosition;
             int n = Physics.OverlapSphereNonAlloc(centre + Vector3.up, radius, _found, ~0, QueryTriggerInteraction.Ignore);

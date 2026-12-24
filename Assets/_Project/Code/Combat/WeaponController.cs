@@ -27,10 +27,13 @@ namespace SoulSeeker
         private int _comboIndex;
         private float _phaseTime, _sinceAttack = 99f, _heldFor;
         private bool _held, _buffered;
+        private Vector3 _fromPosition;
+        private Quaternion _fromRotation = Quaternion.identity;
 
         public Phase CurrentPhase { get; private set; }
         public string CurrentMoveName => _move != null && CurrentPhase != Phase.Idle ? _move.name : "-";
         public WeaponData Data => _data;
+        public bool GuardPose { get; set; }
         public event Action<DamageInfo> HitLanded;
 
         private void Start() => ApplyPose(_data.restPosition, Quaternion.Euler(_data.restEuler));
@@ -52,6 +55,9 @@ namespace SoulSeeker
             if (CurrentPhase == Phase.Idle)
             {
                 if (_sinceAttack > _data.comboReset) _comboIndex = 0;
+                float k = 1f - Mathf.Exp(-18f * Time.deltaTime);
+                ApplyPose(Vector3.Lerp(_pivot.localPosition, GuardPose ? _data.guardPosition : _data.restPosition, k),
+                    Quaternion.Slerp(_pivot.localRotation, Quaternion.Euler(GuardPose ? _data.guardEuler : _data.restEuler), k));
                 if (_buffered) StartLight();
                 return;
             }
@@ -88,6 +94,7 @@ namespace SoulSeeker
         {
             _move = move;
             _alreadyHit.Clear();
+            _fromPosition = _pivot.localPosition; _fromRotation = _pivot.localRotation;
             CurrentPhase = Phase.WindUp;
             _phaseTime = 0f;
         }
@@ -102,12 +109,16 @@ namespace SoulSeeker
                 case Phase.WindUp:
                 {
                     float t = Mathf.Clamp01(_phaseTime / _move.windUp);
-                    ApplyPose(Vector3.Lerp(_data.restPosition, _move.readyPosition, t), Quaternion.Slerp(rest, ready, t));
+                    ApplyPose(Vector3.Lerp(_fromPosition, _move.readyPosition, t), Quaternion.Slerp(_fromRotation, ready, t));
                     if (t >= 1f)
                     {
                         CurrentPhase = Phase.Active; _phaseTime = 0f;
                         StorePoints();
-                        if (_trail != null) { _trail.Clear(); _trail.emitting = true; }
+                        if (_trail != null)
+                        {
+                            _trail.startColor = _rig.stats.Boosted ? new Color(0.25f, 0.72f, 1f, 0.9f) : new Color(1f, 1f, 1f, 0.8f);
+                            _trail.Clear(); _trail.emitting = true;
+                        }
                         if (CombatFx.Instance != null) CombatFx.Instance.PlayAt(_swingClip, _bladeTip.position, 0.35f, UnityEngine.Random.Range(0.95f, 1.1f));
                     }
                     break;

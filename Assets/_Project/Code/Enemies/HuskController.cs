@@ -35,7 +35,8 @@ namespace SoulSeeker
         private SoulWisp _wisp;
         private Vector3 _knock;
         private float _health, _stateTime, _verticalSpeed, _flash, _hitStop, _boost, _strafeSign = 1f, _wispCheck, _planarSpeed;
-        private bool _struck, _hasToken, _tint;
+        private float _window, _lead;
+        private bool _struck, _hasToken, _exposed;
 
         public State Current { get; private set; }
         public EnemyData Data => _data;
@@ -99,7 +100,8 @@ namespace SoulSeeker
             switch (Current)
             {
                 case State.Watch:
-                    if (distance < _data.noticeRange && heightGap < 2.5f) Enter(State.Alert);
+                    bool sameIsland = _island == null || _island.Contains(rig.FeetPosition);
+                    if (sameIsland && distance < _data.noticeRange && heightGap < 2.5f) Enter(State.Alert);
                     return Vector3.zero;
 
                 case State.Alert:
@@ -131,7 +133,8 @@ namespace SoulSeeker
 
                 case State.Telegraph:
                     Face(dir, dt, 200f);
-                    if (_stateTime >= _data.parryWindow) Strike(rig, distance, dir, heightGap);
+                    if (_stateTime >= _window - _lead) _animator.SetFloat(ActionSpeedId, 1f);
+                    if (_stateTime >= _window) Strike(rig, distance, dir, heightGap);
                     return distance > 1.1f ? dir * 0.8f : Vector3.zero;
 
                 case State.Strike:
@@ -174,7 +177,7 @@ namespace SoulSeeker
         {
             bool pushed = _knock.sqrMagnitude > 0.05f;
             // Enemies never walk off an island by themselves. Only a knockback can carry them over.
-            if (!pushed && planar.sqrMagnitude > 0.001f && !GroundAhead(planar.normalized)) { planar = Vector3.zero; _strafeSign = -_strafeSign; }
+            if (!pushed && planar.sqrMagnitude > 0.001f) planar = Steer(planar);
             _planarSpeed = Mathf.Lerp(_planarSpeed, planar.magnitude, 12f * dt);
             _animator.SetFloat(SpeedId, _planarSpeed);
 
@@ -190,6 +193,25 @@ namespace SoulSeeker
 
         private bool GroundAhead(Vector3 dir) =>
             Physics.Raycast(transform.position + dir * 0.7f + Vector3.up, Vector3.down, 2.5f, ~0, QueryTriggerInteraction.Ignore);
+
+        private static readonly float[] SteerAngles = { 0f, 40f, -40f, 80f, -80f };
+
+        /// Goes round pillars and along edges: takes the first direction with floor and no scenery in the way.
+        private Vector3 Steer(Vector3 planar)
+        {
+            float speed = planar.magnitude; Vector3 dir = planar / speed;
+            for (int i = 0; i < SteerAngles.Length; i++)
+            {
+                Vector3 d = Quaternion.Euler(0f, SteerAngles[i] * _strafeSign, 0f) * dir;
+                if (GroundAhead(d) && !SceneryAhead(d)) return d * speed;
+            }
+            _strafeSign = -_strafeSign;
+            return Vector3.zero;
+        }
+
+        private bool SceneryAhead(Vector3 dir) =>
+            Physics.SphereCast(transform.position + Vector3.up * 0.9f, 0.3f, dir, out var hit, 0.9f, ~0, QueryTriggerInteraction.Ignore)
+            && !(hit.collider is CharacterController);
 
         private Vector3 Separation()
         {
@@ -231,8 +253,10 @@ namespace SoulSeeker
             var attack = _attacks[UnityEngine.Random.Range(0, _attacks.Length)];
             Enter(State.Telegraph);
             _struck = false;
-            // Speed the clip up or down so the blade lands exactly when the parry window closes.
-            _animator.SetFloat(ActionSpeedId, attack.impactTime / Mathf.Max(0.05f, _data.parryWindow));
+            // Stretch the wind-up, then swing at full speed, so the blade lands exactly when the parry window closes.
+            _window = _data.parryWindow * (_island != null && _island.SlowTelegraphs ? 2f : 1f);
+            _lead = Mathf.Min(0.1f, attack.impactTime * 0.5f);
+            _animator.SetFloat(ActionSpeedId, (attack.impactTime - _lead) / Mathf.Max(0.05f, _window - _lead));
             _animator.CrossFadeInFixedTime(attack.state, 0.08f);
             if (CombatFx.Instance != null) CombatFx.Instance.Telegraph(_blade != null ? _blade.position : transform.position + Vector3.up);
         }
@@ -255,9 +279,8 @@ namespace SoulSeeker
             _knock = -transform.forward * 2.5f;
             Stagger();
             _exposed = true;
+            if (_island != null) _island.ParryLearned();
         }
-
-        private bool _exposed;
 
         private void Stagger()
         {

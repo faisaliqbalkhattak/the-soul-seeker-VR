@@ -37,7 +37,7 @@ namespace SoulSeeker
         private Island Nearest()
         {
             Island best = null; float d = float.MaxValue;
-            foreach (var i in FindObjectsByType<Island>())
+            foreach (var i in Island.All)
             {
                 float m = (i.transform.position - _rig.FeetPosition).sqrMagnitude;
                 if (m < d) { d = m; best = i; }
