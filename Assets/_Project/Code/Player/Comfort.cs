@@ -13,7 +13,10 @@ namespace SoulSeeker
         [SerializeField] private ControllerInputActionManager _rightHand;
 
         private Vector3 _lastPosition;
-        private float _lastYaw, _raise;
+        private float _lastYaw, _raise, _height;
+
+        /// Metres added for a seated player.
+        public float Raise => _raise;
 
         private void Awake() => _settings.Load();
         private void OnEnable() => _settings.Changed += Apply;
@@ -25,11 +28,12 @@ namespace SoulSeeker
             _rightHand.smoothTurnEnabled = _settings.smoothTurn;
             float raise = _settings.seated ? _settings.seatedRaise : 0f;
             _cameraOffset.localPosition += Vector3.up * (raise - _raise);
-            _raise = raise;
+            _raise = raise; _height = _cameraOffset.localPosition.y;
         }
 
         private void LateUpdate()
         {
+            if (!Mathf.Approximately(_cameraOffset.localPosition.y, _height)) { _raise = 0f; Apply(); }   // a headset that starts late resets the height
             float dt = Time.deltaTime;
             Vector3 step = transform.position - _lastPosition; step.y = 0f;
             float turn = Mathf.Abs(Mathf.DeltaAngle(_lastYaw, transform.eulerAngles.y));

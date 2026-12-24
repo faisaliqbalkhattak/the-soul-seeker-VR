@@ -10,7 +10,12 @@ namespace SoulSeeker
         public bool fight = true, parry = true, blast = true, spear = true;
         public bool walkEdges;                             // instead of playing, try to walk off the island in every direction
         public string stopAt = "";                          // a button text to wait at, for screenshots
-        public float parryReaction = 0.18f;
+        public float parryReaction = 0.18f, swingEvery = 0.4f;   // seconds; larger numbers play like a slower person
+        public float speed = 1f;                            // 2 = everything twice as fast, to save time
+        public int rounds;                                  // repeat the last island of this level this many times
+        public float startHealth;                           // above 0: health at the start of each round
+        public bool dodge;                                  // step back from an attack when it cannot be parried
+        public bool returnToStart;                          // press the button on the ending panel too
 
         private static AutoPlayer _instance;
         private VirtualRig _v;
@@ -20,11 +25,11 @@ namespace SoulSeeker
         private LeapPad[] _pads;
         private Island _last;
         private readonly int[] _hits = new int[4];
-        private float _swing, _cross, _seenTelegraph;
+        private float _swing, _cross, _seenTelegraph, _lost, _entered;
         private bool _reportedClear, _askedSpear;
         private FloatingPanel _seenPanel;
         private float _panelAge, _closest = 99f, _edgeTime;
-        private int _edgeRound = -1, _noFloor, _edgeFrames;
+        private int _round, _wins, _edgeRound = -1, _noFloor, _edgeFrames, _drawCalls, _triangles;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => _instance = null;
@@ -37,7 +42,10 @@ namespace SoulSeeker
             return _instance = go.AddComponent<AutoPlayer>();
         }
 
-        private void Awake() => _v = VirtualRig.Ensure();
+        /// Reacts, swings and dodges about like a careful beginner.
+        public void LikeAPerson() { parryReaction = 0.3f; swingEvery = 0.6f; dodge = true; }
+
+        private void Awake() { _v = VirtualRig.Ensure(); VirtualRig.Scripted = true; }
 
         private void Log(string text) =>
             Debug.Log($"BOT {SceneManager.GetActiveScene().name} {Time.timeSinceLevelLoad:0.0}s hp {_rig.stats.Health:0} soul {_rig.stats.Soul:0}: {text}");
@@ -52,12 +60,18 @@ namespace SoulSeeker
             abilities.Parried += () => Log("parried");
             abilities.Blasted += () => Log("soul blast");
             rig.stats.BoostStarted += () => Log("took a wisp");
-            rig.stats.Hurt += a => Log($"hurt by {a:0.0}");
-            rig.stats.Died += () => Log("DIED");
+            rig.stats.Hurt += a => { _lost += a; Log($"hurt by {a:0.0}"); };
+            rig.stats.Died += () => Log($"DIED, round {_round}");
             rig.weapon.HitLanded += i => _hits[(int)i.kind]++;
             _leap.Landed += () => Log("landed on " + (Island.At(_rig.FeetPosition) != null ? Island.At(_rig.FeetPosition).name : "NOTHING"));
-            _v.yaw = 0f;
+            _v.yaw = 0f; _lost = 0f;
             Log("level started, player level " + rig.stats.Level);
+            if (rounds <= 0) return;
+            if (startHealth > 0f) rig.stats.Restore(rig.stats.Level, startHealth);
+            if (++_round > rounds) { Log($"ROUNDS finished: won {_wins} of {rounds}"); fight = false; rounds = 0; return; }
+            var body = rig.GetComponent<CharacterController>(); body.enabled = false;       // straight to the last island
+            foreach (var pad in _pads) if (Island.At(pad.transform.position) == Island.At(_fragment.transform.position)) rig.transform.position = pad.transform.position + Vector3.up * 0.05f;
+            body.enabled = true;
         }
 
         private void Update()
@@ -66,12 +80,14 @@ namespace SoulSeeker
             if (rig == null) return;
             if (rig != _rig) Meet(rig);
             _v.ReleaseAll();
+            if (Time.timeScale == 1f) Time.timeScale = speed;       // panels set it back to 1 or 0
+            _drawCalls = Mathf.Max(_drawCalls, UnityEditor.UnityStats.drawCalls); _triangles = Mathf.Max(_triangles, UnityEditor.UnityStats.triangles);
             if (rig.stats.IsDead || _leap.Leaping || UsePanels()) return;
             Vector3 feet = rig.FeetPosition;
             if (walkEdges) { WalkEdges(feet); return; }
             var here = Island.At(feet);
             if (here == null) return;
-            if (here != _last) { _last = here; _reportedClear = false; }
+            if (here != _last) { _last = here; _reportedClear = false; _lost = 0f; _entered = Time.timeSinceLevelLoad; }
 
             HuskController foe = null; float near = float.MaxValue; int close = 0;
             foreach (var e in here.Enemies)
@@ -81,17 +97,25 @@ namespace SoulSeeker
                 if (d < 4.5f) close++;
                 if (d < near) { near = d; foe = e; }
                 var body = e.GetComponentInChildren<Animator>();
-                _closest = Mathf.Min(_closest, Flat(body.GetBoneTransform(HumanBodyBones.Head).position - rig.head.position).magnitude);
+                _closest = Mathf.Min(_closest, (body.GetBoneTransform(HumanBodyBones.Head).position - rig.head.position).magnitude);
             }
             var wisp = rig.stats.Boosted ? null : here.NearestWisp(feet, 9f);
 
             if (foe != null && fight) { if (wisp != null) Walk(wisp.transform.position, 0.1f, foe.transform.position); else Fight(foe, near, close); return; }
             if (!here.IsCleared) return;
-            if (!_reportedClear) { _reportedClear = true; Log($"cleared {here.name}, weapon hits so far: {_hits[0]} light, {_hits[1]} heavy, closest enemy head {_closest:0.00} m"); }
+            if (!_reportedClear) { _reportedClear = true; Log($"cleared {here.name} in {Time.timeSinceLevelLoad - _entered:0} s, health lost {_lost:0}, weapon hits so far: {_hits[0]} light, {_hits[1]} heavy, closest enemy head {_closest:0.00} m, at most {_drawCalls} draw calls and {_triangles / 1000}k triangles"); }
+            if (rounds > 0 && _fragment != null && here.Contains(_fragment.transform.position))
+            {
+                Log($"ROUND {_round} won with {rig.stats.Health:0} health"); _wins++; _reportedClear = false;
+                _rig = null; SceneManager.LoadScene(SceneManager.GetActiveScene().name); enabled = false; Invoke(nameof(Resume), 0.2f);
+                return;
+            }
             if (_fragment != null && _fragment.isActiveAndEnabled && _fragment.IsOpen) { Walk(_fragment.transform.position, 0.1f, _fragment.transform.position); return; }
             foreach (var pad in _pads)
                 if (pad.Open && here.Contains(pad.transform.position)) { Walk(pad.transform.position, 0.15f, pad.transform.position); return; }
         }
+
+        private void Resume() => enabled = true;
 
         /// Eight rounds with the stick, then four by really walking out of the play space.
         private void WalkEdges(Vector3 feet)
@@ -130,7 +154,7 @@ namespace SoulSeeker
             Vector3 to = button.transform.position - _rig.rightHand.position;
             _v.right.rotation = Quaternion.Inverse(_rig.transform.rotation * Quaternion.Euler(0f, _v.yaw, 0f)) * Quaternion.LookRotation(to);
             bool aimed = Vector3.Angle(_rig.rightHand.forward, to) < 2f && _panelAge > 1f;
-            if (aimed && !(panel is EndPanel) && button.Text != stopAt && _panelAge % 0.5f < 0.1f)
+            if (aimed && (returnToStart || !(panel is EndPanel)) && button.Text != stopAt && _panelAge % 0.5f < 0.1f)
             {
                 if (!_v.right.trigger && _panelAge % 0.5f < 0.03f) Log("pressing " + button.Text.Split('\n')[0]);
                 _v.right.trigger = true;
@@ -153,11 +177,23 @@ namespace SoulSeeker
                 return;
             }
 
+            if (dodge && !_rig.stats.Boosted)
+            {
+                Vector3 away = Vector3.zero;
+                foreach (var e in _last.Enemies) if (e != null && e.CanBeParried && e.TimeInState > parryReaction) away += Flat(_rig.FeetPosition - e.transform.position).normalized;
+                if (away != Vector3.zero)
+                {
+                    Vector3 local = Quaternion.Inverse(Quaternion.LookRotation(Flat(_rig.head.forward))) * away.normalized;
+                    _v.left.stick = new Vector2(local.x, local.z);
+                    return;
+                }
+            }
+
             _seenTelegraph = foe.CanBeParried ? _seenTelegraph + Time.deltaTime : 0f;
             if (parry && _rig.stats.Boosted && _seenTelegraph > parryReaction) { _v.right.grip = true; return; }
 
             _swing += Time.deltaTime;
-            if (_swing > 0.4f) _swing = 0f;
+            if (_swing > swingEvery) _swing = 0f;
             _v.right.trigger = distance < reach + 0.45f && Mathf.Abs(Turn(at)) < 30f && _swing < 0.08f;
         }
 

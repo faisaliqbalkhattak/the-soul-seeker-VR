@@ -28,6 +28,7 @@ namespace SoulSeeker
         }
 
         public void Fade(float from, float to, float seconds) { _from = from; _to = to; _duration = seconds; _time = 0f; _fade = from; Push(); }
+        public float Vignette => _vignette;
         public void SetVignette(float amount) => _vignetteTarget = amount;
 
         private void Update()

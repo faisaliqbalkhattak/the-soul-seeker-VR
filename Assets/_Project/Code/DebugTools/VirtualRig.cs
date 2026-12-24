@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+#if UNITY_EDITOR || UNITY_STANDALONE
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -7,8 +7,8 @@ using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
 
 namespace SoulSeeker
 {
-    /// Test helper: a headset and two controllers driven from script. Automated checks then use the same input
-    /// path as a real headset, even with Unity in the background. Replaces the on-screen simulator while it runs.
+    /// A headset and two controllers driven from script. The automated checks and the mouse and keyboard mode then use
+    /// the same input path as a real headset, even with Unity in the background. Replaces the on-screen simulator.
     [DefaultExecutionOrder(-200)]
     public class VirtualRig : MonoBehaviour
     {
@@ -28,9 +28,14 @@ namespace SoulSeeker
 
         private static VirtualRig _instance;
         private InputDevice _head, _left, _right;
+        private PlayerRig _rig;
+        private Comfort _comfort;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => _instance = null;
+        private static void ResetStatics() { _instance = null; Scripted = false; }
+
+        /// An automated check is in control, so the mouse and keyboard stay out of it.
+        public static bool Scripted { get; set; }
 
         public static VirtualRig Ensure()
         {
@@ -80,9 +85,9 @@ namespace SoulSeeker
         private void Push()
         {
             if (InputState.currentUpdateType != InputUpdateType.Dynamic) return;
-            // Without a real headset the rig adds a fixed eye height, so take it off again here.
-            var rig = PlayerRig.Instance;
-            float offset = rig != null ? rig.head.parent.localPosition.y : 0f;
+            // Without a real headset the rig adds a fixed eye height, so take it off again here, but keep the seated raise.
+            if (_rig != PlayerRig.Instance) { _rig = PlayerRig.Instance; _comfort = _rig != null ? _rig.GetComponent<Comfort>() : null; }
+            float offset = _rig != null ? _rig.head.parent.localPosition.y - (_comfort != null ? _comfort.Raise : 0f) : 0f;
             var look = Quaternion.Euler(pitch, yaw, 0f);
             var eye = new Vector3(0f, headHeight - offset, 0f) + walked;
             InputState.Change(_head, new XRSimulatedHMDState
