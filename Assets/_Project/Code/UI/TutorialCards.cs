@@ -3,10 +3,11 @@ using UnityEngine;
 
 namespace SoulSeeker
 {
-    /// Short hints on one floating card. A hint appears when its moment comes and never returns once done.
+    /// Short texts that follow the view: one set for hints, one for the king's thoughts.
+    /// Each appears when its moment comes and never returns once done.
     public class TutorialCards : MonoBehaviour
     {
-        public enum Cue { Start, Walked, EnemyNear, HitsLanded, HeavyLanded, WayOpen, Leapt, WispNear, Boosted, BoostTaken, Parried, SoulReady, Blasted, FragmentFree, FragmentTaken, PanelOpened }
+        public enum Cue { Start, Walked, EnemyNear, HitsLanded, HeavyLanded, WayOpen, Leapt, WispNear, Boosted, BoostTaken, Parried, SoulReady, Blasted, FragmentFree, FragmentTaken, PanelOpened, BossNear }
 
         [Serializable]
         public class Card
@@ -14,6 +15,7 @@ namespace SoulSeeker
             [TextArea] public string text;
             public Cue after;       // must have happened before this hint can appear
             public Cue show, done;
+            [Tooltip("Above zero: shown for this many seconds instead of until done")] public float seconds;
             [NonSerialized] public bool finished;
         }
 
@@ -30,7 +32,7 @@ namespace SoulSeeker
         private Vector3 _lastFeet;
         private float _walked, _shownFor, _size;
         private int _hits;
-        private bool _following;
+        private bool _following, _visible;
 
         public string Current => _shown != null ? _shown.text : "";
 
@@ -61,6 +63,7 @@ namespace SoulSeeker
             switch (cue)
             {
                 case Cue.EnemyNear: return _island != null && _island.InCombat;
+                case Cue.BossNear: return _island != null && _island.InCombat && _island.HasBoss;
                 case Cue.WayOpen: return _island != null && _island.IsCleared;
                 case Cue.WispNear: return _island != null && _island.HasWisp;
                 case Cue.Boosted: return stats.Boosted && _island != null && _island.InCombat;
@@ -79,19 +82,25 @@ namespace SoulSeeker
             _walked += Mathf.Min(0.2f, Vector3.Distance(feet, _lastFeet)); _lastFeet = feet;
             if (_walked > 1.5f) Happened(Cue.Walked);
             _island = Island.At(feet);
-            _shownFor += Time.deltaTime;
-            Choose();
+            bool panelOpen = rig.pointer.Panel != null;     // texts wait behind an open menu
+            if (!panelOpen) { _shownFor += Time.deltaTime; Choose(); }
+            _visible = _shown != null && !panelOpen;
             Follow(rig.head, Time.deltaTime);
         }
 
         private void Choose()
         {
+            if (_shown != null && _shown.seconds > 0f)
+            {
+                if (_shownFor < _shown.seconds) return;     // a timed text is never cut short
+                _shown.finished = true;
+            }
             Card next = null;
             for (int i = 0; i < _cards.Length; i++)
             {
                 var c = _cards[i];
                 if (c.finished) continue;
-                if (Is(c.done)) { c.finished = true; continue; }
+                if (c.seconds <= 0f && Is(c.done)) { c.finished = true; continue; }
                 if (next == null && Is(c.after) && Is(c.show)) next = c;
             }
             if (next == _shown || (_shown != null && _shownFor < _minimumTime)) return;
@@ -104,7 +113,7 @@ namespace SoulSeeker
         /// The card trails behind the view and only moves when the player has clearly turned away from it.
         private void Follow(Transform head, float dt)
         {
-            _size = Mathf.MoveTowards(_size, _shown != null ? 1f : 0f, dt * 5f);
+            _size = Mathf.MoveTowards(_size, _visible ? 1f : 0f, dt * 5f);
             _panel.localScale = Vector3.one * _size;
             if (_size <= 0f) return;
             Vector3 forward = head.forward; forward.y = 0f;

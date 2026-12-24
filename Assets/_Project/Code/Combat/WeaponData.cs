@@ -33,6 +33,8 @@ namespace SoulSeeker
         [Tooltip("Blade held across the body while parrying")]
         public Vector3 guardPosition = new Vector3(0.05f, 0.05f, 0.05f);
         public Vector3 guardEuler = new Vector3(-22f, -78f, 0f);
+        [Tooltip("Pointing down, out of the way of an open panel")]
+        public Vector3 loweredEuler = new Vector3(115f, 0f, 0f);
         public int requiredPlayerLevel = 1;
     }
 }

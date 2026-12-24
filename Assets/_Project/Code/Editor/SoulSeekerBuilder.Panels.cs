@@ -78,9 +78,11 @@ namespace SoulSeeker.EditorTools
             }
             Set(weapons, "_cards", cards.ToArray()); Set(weapons, "_buttons", cards.Select(k => k.button).ToArray()); Set(weapons, "_silhouette", Mat("MAT_Locked"));
 
-            var end = MakePanel<EndPanel>(root.transform, "Ending", new Vector2(1.1f, .7f), out c);
-            Label(c, "Title", "Your soul is whole", new Vector3(0, .24f, 0), .08f); Label(c, "Names", "Made by Abdul Hadi, Faisal and Hassan", new Vector3(0, -.03f, 0), .036f, soul);
-            var score = Label(c, "Score", "", new Vector3(0, .1f, 0), .05f); var again = MakeButton(c, "Return to start", new Vector3(0, -.19f, 0), wide);
+            var end = MakePanel<EndPanel>(root.transform, "Ending", new Vector2(1.15f, .78f), out c);
+            Label(c, "Title", "Your soul is whole", new Vector3(0, .29f, 0), .08f); Label(c, "Names", "Made by Abdul Hadi, Faisal and Hassan", new Vector3(0, -.255f, 0), .034f, soul);
+            Label(c, "Credits", "Boss: Kuero by Diddy_Blud_117 on Sketchfab, CC BY 4.0, changed\nAnimations and Husk body: Quaternius, CC0", new Vector3(0, -.325f, 0), .022f);
+            Label(c, "Story", "Colour came back to Asmaan that morning.\nThe Husks woke, one by one, and looked at their hands.\nI did not tell them what those hands had done.\nA king carries that alone.", new Vector3(0, .075f, 0), .034f);
+            var score = Label(c, "Score", "", new Vector3(0, -.075f, 0), .046f); var again = MakeButton(c, "Return to start", new Vector3(0, -.165f, 0), wide);
             Set(end, "_buttons", new[] { again }); Set(end, "_again", again); Set(end, "_score", score); Set(end, "_progress", progress); Set(end, "_firstScene", "10_Level1");
             Save(root, "Panels");
         }

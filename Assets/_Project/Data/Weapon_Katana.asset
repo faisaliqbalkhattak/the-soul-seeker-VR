@@ -70,4 +70,5 @@ MonoBehaviour:
   restEuler: {x: -50, y: 0, z: 0}
   guardPosition: {x: 0.05, y: 0.05, z: 0.05}
   guardEuler: {x: -22, y: -78, z: 0}
+  loweredEuler: {x: 115, y: 0, z: 0}
   requiredPlayerLevel: 1

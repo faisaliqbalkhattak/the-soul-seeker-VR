@@ -56,9 +56,9 @@ namespace SoulSeeker
             if (CurrentPhase == Phase.Idle)
             {
                 if (_sinceAttack > _data.comboReset) _comboIndex = 0;
-                float k = 1f - Mathf.Exp(-18f * Time.deltaTime);
+                float k = 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime);     // also while the game is paused
                 ApplyPose(Vector3.Lerp(_pivot.localPosition, GuardPose ? _data.guardPosition : _data.restPosition, k),
-                    Quaternion.Slerp(_pivot.localRotation, Quaternion.Euler(GuardPose ? _data.guardEuler : _data.restEuler), k));
+                    Quaternion.Slerp(_pivot.localRotation, Quaternion.Euler(Blocked ? _data.loweredEuler : GuardPose ? _data.guardEuler : _data.restEuler), k));
                 if (_buffered) StartLight();
                 return;
             }

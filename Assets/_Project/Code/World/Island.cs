@@ -41,6 +41,7 @@ namespace SoulSeeker
             get { for (int i = 0; i < _enemies.Count; i++) if (_enemies[i] != null && _enemies[i].HasNoticed) return true; return false; }
         }
 
+        public bool HasBoss { get { for (int i = 0; i < _enemies.Count; i++) if (_enemies[i] != null && _enemies[i].Data.isBoss) return true; return false; } }
         public bool HasWisp => _wisps.Count > 0;
         public bool SlowTelegraphs => _teachParry && !_parryLearned && PlayerRig.Instance != null && PlayerRig.Instance.stats.Boosted;
         public void ParryLearned() => _parryLearned = true;

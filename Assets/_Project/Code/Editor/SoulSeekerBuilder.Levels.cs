@@ -46,7 +46,12 @@ namespace SoulSeeker.EditorTools
             new LevelPlan
             {
                 source = "Assets/Scenes/Level2_AshenGrove.unity", name = "20_Level2", next = "30_Throne", entryLevel = 2,
-                cards = new[] { Card("You remember your spear\nPress Y to change weapon", TutorialCards.Cue.Start, TutorialCards.Cue.PanelOpened) },
+                cards = new[]
+                {
+                    Thought("The Grove. I planted these trees.\nSarab burned them white.", TutorialCards.Cue.Start),
+                    Thought("I remember their names now.\nEvery soldier I have cut down today.", TutorialCards.Cue.FragmentTaken),
+                    Card("You remember your spear\nPress Y to change weapon", TutorialCards.Cue.Start, TutorialCards.Cue.PanelOpened)
+                },
                 accent = new Color(.91f, .4f, .165f), fog = new Color(1f, .78f, .62f),
                 islands = new[]
                 {
@@ -59,6 +64,12 @@ namespace SoulSeeker.EditorTools
             {
                 build = BuildThroneScenery, name = "30_Throne", entryLevel = 3, shade = new Color(.7f, .67f, .78f),
                 accent = new Color(.42f, .247f, .831f), fog = new Color(.86f, .8f, 1f),
+                cards = new[]
+                {
+                    Thought("The Citadel. He built it\nfrom what was left of my palace.", TutorialCards.Cue.Start),
+                    Thought("Sarab. You are wearing my crown.", TutorialCards.Cue.BossNear),
+                    Thought("Whole. After all this, whole.", TutorialCards.Cue.FragmentTaken)
+                },
                 islands = new[]
                 {
                     new IslandPlan { name = "Island_Gate", enemies = new (string, float, float, int)[0] },
@@ -110,11 +121,20 @@ namespace SoulSeeker.EditorTools
 
             var fragment = FreeSpirit(plan.islands.Last().name, islands.Last(), flow, logic);
             var waiting = new List<Behaviour> { islands[0] };
-            if (plan.cards.Length > 0) waiting.Add(MakeTutorial(logic, fragment, panels.GetComponentInChildren<WeaponPanel>(true), plan.cards));
+            foreach (bool thoughts in new[] { false, true })
+            {
+                var list = plan.cards.Where(k => k.seconds > 0 == thoughts).ToArray();
+                if (list.Length > 0) waiting.Add(MakeCards(logic, fragment, panels.GetComponentInChildren<WeaponPanel>(true), list, thoughts));
+            }
             if (plan.entryLevel == 1) Set(panels.GetComponentInChildren<MenuPanel>(true), "_waitForBegin", waiting.ToArray());
 
             var wind = new GameObject("Wind").AddComponent<AudioSource>(); wind.transform.SetParent(logic);
-            wind.clip = Clip("Wind"); wind.loop = true; wind.volume = .3f;
+            wind.clip = Clip("Wind"); wind.loop = true; wind.volume = .18f;
+            var music = new GameObject("Music").AddComponent<Music>(); music.transform.SetParent(logic);
+            foreach (var (field, clip) in new[] { ("_calm", "Music_Calm"), ("_fight", "Music_Fight") })
+            {
+                var source = music.gameObject.AddComponent<AudioSource>(); source.clip = Clip(clip); source.loop = true; source.playOnAwake = false; Set(music, field, source);
+            }
             var sim = Place(Simulator, Vector3.zero); sim.tag = "EditorOnly";
             EditorSceneManager.SaveScene(scene, path);
         }
@@ -225,8 +245,17 @@ namespace SoulSeeker.EditorTools
         private static TutorialCards.Card Card(string text, TutorialCards.Cue show, TutorialCards.Cue done, TutorialCards.Cue after = TutorialCards.Cue.Start) =>
             new TutorialCards.Card { text = text, show = show, done = done, after = after };
 
+        /// A line from the design's narration script, shown as a subtitle. Its length sets how long it stays.
+        private static TutorialCards.Card Thought(string text, TutorialCards.Cue show) =>
+            new TutorialCards.Card { text = "\u201c" + text + "\u201d", show = show, done = show, seconds = 1.6f + text.Length * .045f };
+
         private static TutorialCards.Card[] FirstCards() => new[]
         {
+            Thought("Find the pieces. Take it all back.", TutorialCards.Cue.Start),
+            Thought("They do not know me. Good.\nI will not have to hesitate.", TutorialCards.Cue.EnemyNear),
+            Thought("That light is mine. A scrap of my own soul.\nIf they reach it first, it will serve them.", TutorialCards.Cue.WispNear),
+            Thought("I remember this. Strength.\nNow I can turn their blades aside.", TutorialCards.Cue.BoostTaken),
+            Thought("Courage. I had forgotten the weight of it.", TutorialCards.Cue.FragmentTaken),
             Card("Left stick to walk\nRight stick to turn", TutorialCards.Cue.Start, TutorialCards.Cue.Walked),
             Card("Tap the right trigger to strike\nThree quick taps make a combo", TutorialCards.Cue.EnemyNear, TutorialCards.Cue.HitsLanded),
             Card("Hold the trigger, then let go\nfor a heavy blow", TutorialCards.Cue.EnemyNear, TutorialCards.Cue.HeavyLanded),
@@ -237,14 +266,16 @@ namespace SoulSeeker.EditorTools
             Card("The cage is broken\nTouch the Fragment of Heart", TutorialCards.Cue.FragmentFree, TutorialCards.Cue.FragmentTaken)
         };
 
-        private static TutorialCards MakeTutorial(Transform parent, Fragment fragment, WeaponPanel weapons, TutorialCards.Card[] list)
+        /// Hints sit to the left. Thoughts sit low in the middle like subtitles, so they never hold back a hint.
+        private static TutorialCards MakeCards(Transform parent, Fragment fragment, WeaponPanel weapons, TutorialCards.Card[] list, bool thoughts)
         {
-            var go = Child(parent, "Tutorial"); var cards = go.AddComponent<TutorialCards>();
-            var panel = Child(go.transform, "Card").transform;
-            Shape(panel, "Back", Quad, Mat("MAT_Dark"), new Vector3(0, 0, .01f), Vector3.zero, new Vector3(.92f, .19f, 1));
-            Shape(panel, "Edge", Quad, Mat("MAT_Soul"), new Vector3(0, -.099f, .009f), Vector3.zero, new Vector3(.92f, .008f, 1));
-            Set(cards, "_panel", panel); Set(cards, "_text", Label(panel, "Text", "", Vector3.zero, .0416f)); Set(cards, "_fragment", fragment); Set(cards, "_weaponPanel", weapons);
-            Set(cards, "_cards", list);
+            var cards = Child(parent, thoughts ? "Thoughts" : "Hints").AddComponent<TutorialCards>();
+            var panel = Child(cards.transform, "Card").transform; float width = thoughts ? .98f : .92f, height = thoughts ? .145f : .19f;
+            Shape(panel, "Back", Quad, Mat("MAT_Dark"), new Vector3(0, 0, .01f), Vector3.zero, new Vector3(width, height, 1));
+            if (!thoughts) Shape(panel, "Edge", Quad, Mat("MAT_Soul"), new Vector3(0, -.099f, .009f), Vector3.zero, new Vector3(width, .008f, 1));
+            Set(cards, "_text", Label(panel, "Text", "", Vector3.zero, thoughts ? .037f : .0416f, thoughts ? new Color(.66f, .88f, 1f) : Color.white));
+            Set(cards, "_panel", panel); Set(cards, "_fragment", fragment); Set(cards, "_weaponPanel", weapons); Set(cards, "_cards", list);
+            if (thoughts) { Set(cards, "_side", 0f); Set(cards, "_drop", .62f); }
             return cards;
         }
     }

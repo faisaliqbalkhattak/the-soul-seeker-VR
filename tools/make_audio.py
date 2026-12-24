@@ -5,8 +5,10 @@ t=lambda s: np.arange(int(R*s))/R
 def env(n,a,d): x=np.arange(n)/R; return np.minimum(1,x/max(a,1e-4))*np.exp(-x/d)
 def noise(n,lo,hi):
     f=np.fft.rfft(rng.standard_normal(n)); q=np.fft.rfftfreq(n,1/R); f*=((q>lo)&(q<hi)); x=np.fft.irfft(f,n); return x/np.abs(x).max()
-def save(name,x,peak=.8):
-    x=np.asarray(x,float); k=min(len(x),int(.004*R)); x[-k:]*=np.linspace(1,0,k); x=x/np.abs(x).max()*peak
+def save(name,x,peak=.8,loop=False):
+    x=np.asarray(x,float); k=min(len(x),int(.004*R))
+    if not loop: x[-k:]*=np.linspace(1,0,k)               # a loop must not fade at its end
+    x=x/np.abs(x).max()*peak
     w=wave.open(os.path.join(OUT,name+'.wav'),'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((x*32767).astype('<i2').tobytes()); w.close()
 def glass(s,n,lo,hi,d):
     x=np.zeros(int(R*s)); T=t(s)
@@ -26,3 +28,26 @@ T=t(.28); n=noise(len(T),500,4500); save('Swing',n*np.sin(np.pi*T/.28)**2,.5)
 T=t(8); a=noise(len(T),60,420)*(.6+.4*np.sin(2*np.pi*T/8)); b=noise(len(T),300,1100)*(.5+.5*np.sin(2*np.pi*T/4+1))*.35; x=a+b; k=R; x[:k]=x[:k]*np.linspace(0,1,k)+x[-k:]*np.linspace(1,0,k); save('Wind',x[:-k],.45)
 T=t(2); save('WispHum',sum(a*np.sin(2*np.pi*f*T) for f,a in((220,1),(330,.6),(441,.4),(660,.2)))*(.8+.2*np.sin(2*np.pi*2*T)),.4)
 print(sorted(os.listdir(OUT)))
+
+# ---- music: two loops of exactly the same length, so the drums can fade in over the pad
+T=24.; N=int(T*R); t=np.arange(N)/R
+def cyc(f): return max(1,round(f*T))/T                      # whole number of cycles = no click at the loop point
+def tone(f,a,lfo,ph): return a*np.sin(2*np.pi*cyc(f)*t+ph)*(.6+.4*np.sin(2*np.pi*lfo/T*t+ph))
+def air(lo,hi):                                             # noise built from whole cycles, so it loops too
+    F=np.fft.rfftfreq(N,1/R); m=np.exp(-((np.log(np.maximum(F,1))-np.log((lo*hi)**.5))/np.log(hi/lo))**2*4)
+    x=np.fft.irfft(m*np.exp(2j*np.pi*rng.random(len(F))),N); return x/abs(x).max()
+rng=np.random.default_rng(11); pad=np.zeros(N)
+for i,(f,a) in enumerate([(73.42,1.),(110.,.7),(146.83,.55),(220.,.32),(261.63,.2),(329.63,.16),(440.,.08)]):
+    for d in (-.35,.35): pad+=tone(f+d,a,1+i%3,i*1.7+d)
+save('Music_Calm',pad/abs(pad).max()+.10*air(300,1800)*(.6+.4*np.sin(2*np.pi*2/T*t)),.7,True)
+drum=np.zeros(N); beat=T/40                                 # 100 beats a minute, ten bars
+def put(at,x):
+    i=int(at*R); k=np.arange(i,i+len(x))%N; drum[k]+=x      # a tail past the end wraps to the start
+def low(a): n=int(.55*R); u=np.arange(n)/R; return a*np.sin(2*np.pi*(52*u+4.5*(1-np.exp(-u*22))))*np.exp(-u*7.5)
+def tick(a): n=int(.06*R); return a*rng.standard_normal(n)*np.exp(-np.arange(n)/R*85)
+for bar in range(10):
+    b=bar*4
+    for at,a in ((0,1.),(1.5,.55),(2.5,.75)): put((b+at)*beat,low(a))
+    if bar%2: put((b+3.5)*beat,low(.6))
+    for k in range(8): put((b+k/2)*beat,tick(.05 if k%2 else .09))
+save('Music_Fight',drum,.8,True)
