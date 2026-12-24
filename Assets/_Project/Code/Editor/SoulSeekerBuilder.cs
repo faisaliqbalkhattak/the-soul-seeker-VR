@@ -18,6 +18,7 @@ namespace SoulSeeker.EditorTools
         public const string Root = "Assets/_Project/";
         private const string Ual1 = Root + "Art/Quaternius/UAL1.fbx";
         private const string Ual2 = Root + "Art/Quaternius/UAL2.fbx";
+        private const string HuskBody = Root + "Art/Generated/Husk.fbx";       // made by tools/blender/make_husk.py
         private const string Kuero = Root + "Art/Kuero/Kuero.fbx";
         private const string Rig = "Assets/Samples/XR Interaction Toolkit/3.6.1/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
         private const string Simulator = "Assets/Samples/XR Interaction Toolkit/3.6.1/XR Interaction Simulator/XR Interaction Simulator.prefab";
@@ -25,7 +26,7 @@ namespace SoulSeeker.EditorTools
         [MenuItem("Soul Seeker/Build Everything")]
         public static void BuildEverything()
         {
-            ConfigureXR(); ImportSettings(); BuildMaterials(); BuildData(); BuildAnimator(); BuildPrefabs(); BuildGym(); BuildLevels();
+            ConfigureXR(); ImportSettings(); BuildMaterials(); BuildData(); BuildAnimator(); BuildPrefabs(); BuildPanels(); BuildGym(); BuildLevels();
             Debug.Log("Soul Seeker: build everything finished");
         }
 
@@ -102,7 +103,7 @@ namespace SoulSeeker.EditorTools
         [MenuItem("Soul Seeker/Steps/2 Import settings")]
         public static void ImportSettings()
         {
-            Humanoid(Ual1, null); Humanoid(Ual2, null);
+            Humanoid(Ual1, null); Humanoid(Ual2, null); Humanoid(HuskBody, null);
             if (AssetImporter.GetAtPath(Kuero) != null)
             {
                 Humanoid(Kuero, KueroBones());
@@ -157,9 +158,11 @@ namespace SoulSeeker.EditorTools
         [MenuItem("Soul Seeker/Steps/3 Materials")]
         public static void BuildMaterials()
         {
-            MakeMat("MAT_Husk", "Universal Render Pipeline/Simple Lit", new Color(0.878f, 0.149f, 0.110f));
-            MakeMat("MAT_HuskArmour", "Universal Render Pipeline/Simple Lit", new Color(0.478f, 0.078f, 0.063f));
-            MakeMat("MAT_HuskBlade", "Universal Render Pipeline/Simple Lit", new Color(1f, 0.45f, 0.4f));
+            foreach (var (n, colour, gloss) in new[] { ("MAT_Husk", new Color(0.878f, 0.149f, 0.110f), .45f), ("MAT_HuskArmour", new Color(0.478f, 0.078f, 0.063f), .5f), ("MAT_HuskBlade", new Color(1f, 0.45f, 0.4f), .7f) })
+            {
+                var m = MakeMat(n, "Universal Render Pipeline/Simple Lit", colour);      // small highlights, so the facets glint like crystal
+                m.SetColor("_SpecColor", new Color(1f, .72f, .68f)); m.SetFloat("_Smoothness", gloss); m.EnableKeyword("_SPECULAR_COLOR");
+            }
             MakeMat("MAT_Metal", "Universal Render Pipeline/Simple Lit", new Color(0.86f, 0.89f, 0.93f));
             MakeMat("MAT_Grip", "Universal Render Pipeline/Simple Lit", new Color(0.13f, 0.14f, 0.2f));
             MakeMat("MAT_Soul", "Universal Render Pipeline/Unlit", new Color(0.247f, 0.722f, 1f));
@@ -167,7 +170,11 @@ namespace SoulSeeker.EditorTools
             MakeMat("MAT_Dark", "Universal Render Pipeline/Unlit", new Color(0.08f, 0.09f, 0.12f));
             MakeMat("MAT_Health", "Universal Render Pipeline/Unlit", new Color(0.9f, 0.2f, 0.16f));
             MakeMat("MAT_Shard", "Universal Render Pipeline/Particles/Unlit", Color.white);
-            MakeMat("MAT_Trail", "Universal Render Pipeline/Particles/Unlit", Color.white);
+            var trail = MakeMat("MAT_Trail", "Universal Render Pipeline/Particles/Unlit", Color.white);
+            trail.SetFloat("_Surface", 1f); trail.SetFloat("_ZWrite", 0f); trail.SetOverrideTag("RenderType", "Transparent"); trail.renderQueue = 3000;
+            trail.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); trail.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            trail.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            MakeMat("MAT_Locked", "Universal Render Pipeline/Unlit", new Color(0.32f, 0.34f, 0.38f));
             MakeMat("MAT_EyeOverlay", "SoulSeeker/EyeOverlay", Color.white);
             MakeMat("MAT_Beacon", "SoulSeeker/Glow", new Color(0.247f, 0.722f, 1f, 0.55f));
             var blob = MakeMat("MAT_Blob", "SoulSeeker/Glow", new Color(0.05f, 0.07f, 0.15f, 0.5f));
@@ -246,6 +253,7 @@ namespace SoulSeeker.EditorTools
             };
             EditorUtility.SetDirty(p);
             CreateOrLoad<ProgressData>(Root + "Data/Progress.asset");
+            CreateOrLoad<ComfortSettings>(Root + "Data/Comfort.asset");
             AssetDatabase.SaveAssets();
         }
 

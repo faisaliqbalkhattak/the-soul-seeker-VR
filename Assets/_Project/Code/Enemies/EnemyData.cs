@@ -14,11 +14,13 @@ namespace SoulSeeker
         public float scale = 1f;
         public float parryWindow = 0.5f;
         public bool isBoss;
+        [Tooltip("Boss only: seconds of cracking before he bursts")] public float dyingTime = 2f;
 
         [Header("Shared behaviour")]
         public float noticeRange = 12f;
         public float circleDistance = 3f;
         public float attackRange = 1.7f;
+        [Tooltip("The model never comes closer to the player's eyes than this")] public float personalSpace = 0.8f;
         public float recoverTime = 0.6f;
         public float staggerTime = 1.5f;
         public float flinchTime = 0.3f;

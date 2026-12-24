@@ -8,7 +8,7 @@ namespace SoulSeeker
     public class Island : MonoBehaviour
     {
         [Serializable]
-        public class Spawn { public HuskController prefab; public EnemyData data; public Vector3 localPosition; public float yaw = 180f; }
+        public class Spawn { public HuskController prefab, fallback; public EnemyData data; public Vector3 localPosition; public float yaw = 180f; }
 
         [SerializeField] private Spawn[] _spawns;
         [SerializeField] private SoulWisp _wispPrefab;
@@ -70,8 +70,10 @@ namespace SoulSeeker
             _spawned = true;
             foreach (var s in _spawns)
             {
-                if (s.prefab == null) continue;
-                var husk = Instantiate(s.prefab, transform.TransformPoint(s.localPosition), Quaternion.Euler(0f, s.yaw, 0f), transform);
+                // The boss model is not in the shared repository, so a teammate's copy uses the fallback.
+                var source = s.prefab != null ? s.prefab : s.fallback;
+                if (source == null) continue;
+                var husk = Instantiate(source, transform.TransformPoint(s.localPosition), Quaternion.Euler(0f, s.yaw, 0f), transform);
                 husk.Init(s.data, this);
                 husk.Died += OnDied;
                 if (_spawnDelay > 0f && CombatFx.Instance != null) CombatFx.Instance.Hit(husk.transform.position + Vector3.up, Vector3.up, s.data.bodyColour, true);
@@ -103,6 +105,9 @@ namespace SoulSeeker
             _wisps.Add(wisp);
             return wisp;
         }
+
+        /// The boss fight sends extra wisps at half health.
+        public void ReleaseWisps(int count) { for (int i = 0; i < count; i++) SpawnWisp(RandomPoint(1.2f)); }
 
         public void WispGone(SoulWisp wisp) => _wisps.Remove(wisp);
 
@@ -146,7 +151,7 @@ namespace SoulSeeker
         {
             for (int i = 0; i < _enemies.Count; i++)
             {
-                if (_enemies[i] == null || !_enemies[i].IsAlive) continue;
+                if (_enemies[i] == null || _enemies[i].Current == HuskController.State.Dead) continue;
                 if (!_wispOnFirstKill || _sentFirstWisp) return;
                 _sentFirstWisp = true;
                 Vector3 from = PlayerRig.Instance != null ? PlayerRig.Instance.FeetPosition : transform.position;

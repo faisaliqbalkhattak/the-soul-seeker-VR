@@ -160,8 +160,8 @@ namespace SoulSeeker.EditorTools
         [MenuItem("Soul Seeker/Steps/6 Prefabs")]
         public static void BuildPrefabs()
         {
-            BuildWisp(); BuildFx(); BuildHusk(false);
-            if (Asset<GameObject>(Kuero) != null) BuildHusk(true);
+            BuildWisp(); BuildFx(); BuildHusk("Husk", false, false); BuildHusk("Boss", true, false);
+            if (Asset<GameObject>(Kuero) != null) BuildHusk("Sarab", true, true);   // the model stays out of the shared repository
             BuildPlayer();
             AssetDatabase.SaveAssets();
         }
@@ -206,6 +206,20 @@ namespace SoulSeeker.EditorTools
             return ps;
         }
 
+        /// Blue sparks that stream upward from a boosted hand.
+        private static ParticleSystem Rising(Transform hand)
+        {
+            var ps = Child(hand, "Boost sparks").AddComponent<ParticleSystem>(); ps.Stop();
+            var main = ps.main; main.loop = true; main.playOnAwake = false; main.startLifetime = .7f; main.startSpeed = 0; main.maxParticles = 40;
+            main.startSize = new ParticleSystem.MinMaxCurve(.0025f, .005f); main.startColor = new Color(.25f, .72f, 1f, .9f); main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = ps.emission; em.rateOverTime = 26; var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = .07f;
+            var v = ps.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = 0f; v.y = .9f; v.z = 0f;
+            var size = ps.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1, 1, 0));
+            var r = ps.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = .05f; r.lengthScale = 4f; r.sharedMaterial = Mat("MAT_Trail");
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return ps;
+        }
+
         private static void BuildFx()
         {
             var go = new GameObject("CombatFx"); var fx = go.AddComponent<CombatFx>();
@@ -215,19 +229,31 @@ namespace SoulSeeker.EditorTools
             Save(go, "CombatFx");
         }
 
-        private static void BuildHusk(bool boss)
+        /// Height of the body's surface in front of a point, for the pips on the chest.
+        private static float FrontSurface(Renderer skin, Vector3 point)
         {
-            var root = new GameObject(boss ? "Sarab" : "Husk");
+            if (!(skin is SkinnedMeshRenderer s)) return point.z + .13f;
+            var mesh = new Mesh(); s.BakeMesh(mesh, true);
+            var go = new GameObject("surface"); go.transform.SetPositionAndRotation(s.transform.position, s.transform.rotation); go.transform.localScale = s.transform.lossyScale;
+            var c = go.AddComponent<MeshCollider>(); c.sharedMesh = mesh;
+            float z = c.Raycast(new Ray(point + Vector3.forward, Vector3.back), out var hit, 1f) ? hit.point.z : point.z + .13f;
+            UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(mesh);
+            return z;
+        }
+
+        private static void BuildHusk(string name, bool boss, bool kuero)
+        {
+            var root = new GameObject(name);
             var body = root.AddComponent<CharacterController>(); body.height = 1.8f; body.radius = .32f; body.center = new Vector3(0, .92f, 0); body.stepOffset = .3f;
             var husk = root.AddComponent<HuskController>();
-            var model = (GameObject)PrefabUtility.InstantiatePrefab(Asset<GameObject>(boss ? Kuero : Ual1), root.transform);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(Asset<GameObject>(kuero ? Kuero : HuskBody), root.transform);
             model.name = "Model";
             var skins = model.GetComponentsInChildren<Renderer>(true);
             if (skins.Length == 0) throw new Exception("The model has no mesh: " + model.name);
             // Fit the model to 1.8 m, whatever units the file used.
             var b = skins[0].bounds; foreach (var s in skins) b.Encapsulate(s.bounds);
-            if (!boss) model.transform.localScale *= 1.8f / Mathf.Max(.01f, b.size.y);
-            foreach (var s in skins) { s.sharedMaterials = Enumerable.Repeat(Mat(boss ? "MAT_Kuero" : "MAT_Husk"), s.sharedMaterials.Length).ToArray(); s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            if (!kuero) model.transform.localScale *= 1.8f / Mathf.Max(.01f, b.size.y);
+            foreach (var s in skins) { s.sharedMaterials = Enumerable.Repeat(Mat(kuero ? "MAT_Kuero" : "MAT_Husk"), s.sharedMaterials.Length).ToArray(); s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             var anim = model.GetComponent<Animator>(); if (anim == null) anim = model.AddComponent<Animator>();
             anim.runtimeAnimatorController = Asset<RuntimeAnimatorController>(Root + "Animation/Husk.controller"); anim.applyRootMotion = false;
             if (!anim.isHuman) throw new Exception(root.name + " has no valid humanoid avatar");
@@ -240,7 +266,7 @@ namespace SoulSeeker.EditorTools
             Transform hand = anim.GetBoneTransform(HumanBodyBones.RightHand), chest = anim.GetBoneTransform(HumanBodyBones.UpperChest) ?? anim.GetBoneTransform(HumanBodyBones.Chest), head = anim.GetBoneTransform(HumanBodyBones.Head);
             Transform blade = hand;
             var armour = new List<GameObject>();
-            if (!boss)
+            if (!kuero)
             {
                 // World-aligned attachments: the model is in a T-pose facing +Z here.
                 blade = Attach(hand, "Crystal blade", Blade("Mesh_HuskBlade", -.12f, .85f, .09f, .03f, .06f, 6), "MAT_HuskBlade", hand.position + root.transform.right * .06f, Quaternion.LookRotation(Vector3.forward, Vector3.up), Vector3.one).transform;
@@ -252,7 +278,7 @@ namespace SoulSeeker.EditorTools
                 var crest = Attach(head, "Armour head", plate, "MAT_HuskArmour", head.position + new Vector3(0, .17f, 0), Quaternion.LookRotation(Vector3.back), new Vector3(.7f, .7f, 1f));
                 armour.AddRange(new[] { shoulders, right, chestPlate, crest });
             }
-            else
+            if (boss)
             {
                 var crown = new List<Vector3>(); var ct = new List<int>();
                 for (int i = 0; i < 7; i++)
@@ -265,6 +291,14 @@ namespace SoulSeeker.EditorTools
                 Attach(head, "Crown", SaveMesh("Mesh_Crown", crown, ct), "MAT_White", head.position + new Vector3(0, .19f, 0), Quaternion.identity, Vector3.one);
             }
 
+            var pips = new List<GameObject>();
+            for (int i = 0; i < 5; i++)
+            {
+                var at = chest.position + new Vector3((i - 2) * .034f, .03f, 0);
+                at.z = Mathf.Max(FrontSurface(skins[0], at), boss && !kuero ? chest.position.z + .2f : 0f) + .004f;
+                pips.Add(Attach(chest, "Pip " + (i + 1), Sphere, "MAT_White", at, Quaternion.identity, Vector3.one * .02f));
+            }
+
             model.transform.localRotation = rest;
 
             Shape(root.transform, "Blob shadow", Quad, Mat("MAT_Blob"), new Vector3(0, .03f, 0), new Vector3(90, 0, 0), new Vector3(1.3f, 1.3f, 1));
@@ -274,12 +308,12 @@ namespace SoulSeeker.EditorTools
             var fill = Child(bar.transform, "Fill", new Vector3(-.25f, 0, -.005f));
             Shape(fill.transform, "Bar", Quad, Mat("MAT_Health"), new Vector3(.25f, 0, 0), Vector3.zero, new Vector3(.5f, .04f, 1));
 
-            Set(husk, "_animator", anim); Set(husk, "_renderers", skins); Set(husk, "_blade", blade); Set(husk, "_armourPieces", armour.ToArray());
+            Set(husk, "_animator", anim); Set(husk, "_renderers", skins); Set(husk, "_blade", blade); Set(husk, "_armourPieces", armour.ToArray()); Set(husk, "_pips", pips.ToArray()); Set(husk, "_textured", kuero);
             Set(husk, "_healthBar", bar); Set(husk, "_healthFill", fill.transform); Set(husk, "_data", Asset<EnemyData>(Root + "Data/Enemy_L" + (boss ? 5 : 1) + ".asset"));
             var attacks = new List<HuskController.AttackAnimation> { new HuskController.AttackAnimation { state = "AttackA", impactTime = .24f }, new HuskController.AttackAnimation { state = "AttackB", impactTime = .26f } };
-            if (boss) attacks.Add(new HuskController.AttackAnimation { state = "AttackC", impactTime = .42f });
+            if (boss) attacks.Add(new HuskController.AttackAnimation { state = "AttackC", impactTime = .42f, telegraph = 1.4f, then = 0 });
             Set(husk, "_attacks", attacks.ToArray());
-            Save(root, boss ? "Sarab" : "Husk");
+            Save(root, name);
         }
 
         private static GameObject Attach(Transform bone, string name, Mesh mesh, string mat, Vector3 pos, Quaternion rot, Vector3 size)
@@ -344,6 +378,25 @@ namespace SoulSeeker.EditorTools
             Set(debug, "_rig", rig); Set(debug, "_abilities", abilities);
             var guard = go.AddComponent<EdgeGuard>(); Set(guard, "_rig", rig); Set(guard, "_leap", leap); Set(guard, "_body", go.GetComponent<CharacterController>());
 
+            PlayerWeapons.Slot Slot(string n, Transform[] w) => new PlayerWeapons.Slot { data = Asset<WeaponData>(Root + "Data/Weapon_" + n + ".asset"), pivot = w[0], bladeBase = w[1], bladeTip = w[2], trail = w[2].GetComponent<TrailRenderer>() };
+            var weapons = go.AddComponent<PlayerWeapons>(); rig.weapons = weapons;
+            Set(weapons, "_rig", rig); Set(weapons, "_progress", Asset<ProgressData>(Root + "Data/Progress.asset")); Set(weapons, "_slots", new[] { Slot("Katana", katana), Slot("Spear", spear) });
+
+            var line = Child(go.transform, "Pointer").AddComponent<LineRenderer>();
+            line.sharedMaterial = Mat("MAT_Soul"); line.positionCount = 2; line.startWidth = .005f; line.endWidth = .002f; line.enabled = false; line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var pointer = go.AddComponent<HandPointer>(); rig.pointer = pointer;
+            Set(pointer, "_rig", rig); Set(pointer, "_line", line); Set(pointer, "_selectClip", Clip("Wisp"));
+
+            var comfort = go.AddComponent<Comfort>();
+            Set(comfort, "_settings", Asset<ComfortSettings>(Root + "Data/Comfort.asset")); Set(comfort, "_fader", fader); Set(comfort, "_leap", leap);
+            Set(comfort, "_cameraOffset", head.parent); Set(comfort, "_rightHand", right.GetComponent<UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets.ControllerInputActionManager>());
+
+            var hum = Child(grip, "Boost hum").AddComponent<AudioSource>(); hum.clip = Clip("WispHum"); hum.loop = true; hum.playOnAwake = false; hum.volume = 0;
+            var glow = go.AddComponent<BoostGlow>();
+            Set(glow, "_rig", rig); Set(glow, "_abilities", abilities); Set(glow, "_hum", hum); Set(glow, "_sparks", new[] { Rising(grip), Rising(empty) });
+            Set(glow, "_blades", new[] { katana[0].Find("Blade").GetComponent<Renderer>(), spear[0].Find("Blade").GetComponent<Renderer>() });
+            Set(glow, "_metal", Mat("MAT_Metal").GetColor("_BaseColor")); Set(glow, "_soul", Mat("MAT_Soul").GetColor("_BaseColor"));
+
             // Wrist display: three bars above the left controller, tilted toward the face.
             var hud = Child(left, "Wrist HUD", new Vector3(0, .07f, -.04f), new Vector3(55, 0, 0)); var w = hud.AddComponent<WristHud>();
             Shape(hud.transform, "Panel", Quad, Mat("MAT_Dark"), new Vector3(0, 0, .002f), Vector3.zero, new Vector3(.15f, .062f, 1));
@@ -362,7 +415,8 @@ namespace SoulSeeker.EditorTools
 
         private static Island.Spawn Enemy(int level, Vector3 local, float yaw = 180) => new Island.Spawn
         {
-            prefab = Asset<GameObject>(Root + "Prefabs/" + (level == 5 && Asset<GameObject>(Root + "Prefabs/Sarab.prefab") != null ? "Sarab" : "Husk") + ".prefab").GetComponent<HuskController>(),
+            prefab = (level == 5 ? Asset<GameObject>(Root + "Prefabs/Sarab.prefab") ?? Asset<GameObject>(Root + "Prefabs/Boss.prefab") : Asset<GameObject>(Root + "Prefabs/Husk.prefab")).GetComponent<HuskController>(),
+            fallback = level == 5 ? Asset<GameObject>(Root + "Prefabs/Boss.prefab").GetComponent<HuskController>() : null,
             data = Asset<EnemyData>(Root + "Data/Enemy_L" + level + ".asset"), localPosition = local, yaw = yaw
         };
 

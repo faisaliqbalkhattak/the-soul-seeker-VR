@@ -21,6 +21,7 @@ namespace SoulSeeker
         }
 
         public float headHeight = 1.65f;
+        public Vector3 walked;                              // real steps in the room, relative to the play space
         public float yaw, pitch;                            // head direction in degrees, relative to the play space
         public readonly Hand left = new Hand { home = new Vector3(-0.2f, 1.28f, 0.36f) };
         public readonly Hand right = new Hand { home = new Vector3(0.2f, 1.28f, 0.36f) };
@@ -83,7 +84,7 @@ namespace SoulSeeker
             var rig = PlayerRig.Instance;
             float offset = rig != null ? rig.head.parent.localPosition.y : 0f;
             var look = Quaternion.Euler(pitch, yaw, 0f);
-            var eye = new Vector3(0f, headHeight - offset, 0f);
+            var eye = new Vector3(0f, headHeight - offset, 0f) + walked;
             InputState.Change(_head, new XRSimulatedHMDState
             {
                 isTracked = true, trackingState = 3, devicePosition = eye, deviceRotation = look, centerEyePosition = eye, centerEyeRotation = look,
@@ -98,7 +99,7 @@ namespace SoulSeeker
             var state = new XRSimulatedControllerState
             {
                 isTracked = true, trackingState = 3, primary2DAxis = h.stick, trigger = h.trigger ? 1f : 0f, grip = h.grip ? 1f : 0f,
-                devicePosition = body * h.position + Vector3.down * offset, deviceRotation = body * h.rotation
+                devicePosition = walked + body * h.position + Vector3.down * offset, deviceRotation = body * h.rotation
             };
             state = state.WithButton(ControllerButton.TriggerButton, h.trigger).WithButton(ControllerButton.GripButton, h.grip)
                 .WithButton(ControllerButton.PrimaryButton, h.primary).WithButton(ControllerButton.SecondaryButton, h.secondary).WithButton(ControllerButton.MenuButton, h.menu);

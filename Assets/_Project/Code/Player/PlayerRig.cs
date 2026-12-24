@@ -12,6 +12,8 @@ namespace SoulSeeker
         public PlayerStats stats;
         public SoulInput input;
         public WeaponController weapon;
+        public PlayerWeapons weapons;
+        public HandPointer pointer;
 
         public static PlayerRig Instance { get; private set; }
 

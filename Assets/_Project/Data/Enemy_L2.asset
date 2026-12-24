@@ -21,6 +21,7 @@ MonoBehaviour:
   scale: 1.08
   parryWindow: 0.45
   isBoss: 0
+  dyingTime: 2
   noticeRange: 12
   circleDistance: 3
   attackRange: 1.7

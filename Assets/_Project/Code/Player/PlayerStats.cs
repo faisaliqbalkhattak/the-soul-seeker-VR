@@ -85,6 +85,15 @@ namespace SoulSeeker
             Changed?.Invoke();
         }
 
+        /// Starts a level with the values saved at its entrance. Health below zero means full.
+        public void Restore(int level, float health)
+        {
+            Level = Mathf.Clamp(level, 1, _tuning.levels.Length);
+            Health = health < 0f ? MaxHealth : Mathf.Clamp(health, 1f, MaxHealth);
+            Soul = _tuning.startSoul;
+            Changed?.Invoke();
+        }
+
         public void LevelUp()
         {
             SetLevel(Level + 1);

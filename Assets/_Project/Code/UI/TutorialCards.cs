@@ -6,7 +6,7 @@ namespace SoulSeeker
     /// Short hints on one floating card. A hint appears when its moment comes and never returns once done.
     public class TutorialCards : MonoBehaviour
     {
-        public enum Cue { Start, Walked, EnemyNear, HitsLanded, HeavyLanded, WayOpen, Leapt, WispNear, Boosted, BoostTaken, Parried, SoulReady, Blasted, FragmentFree }
+        public enum Cue { Start, Walked, EnemyNear, HitsLanded, HeavyLanded, WayOpen, Leapt, WispNear, Boosted, BoostTaken, Parried, SoulReady, Blasted, FragmentFree, FragmentTaken, PanelOpened }
 
         [Serializable]
         public class Card
@@ -21,6 +21,7 @@ namespace SoulSeeker
         [SerializeField] private Transform _panel;
         [SerializeField] private TextMesh _text;
         [SerializeField] private Fragment _fragment;
+        [SerializeField] private WeaponPanel _weaponPanel;
         [SerializeField] private float _distance = 1.5f, _side = -20f, _drop = 0.32f, _minimumTime = 1.5f;
 
         private readonly bool[] _happened = new bool[Enum.GetValues(typeof(Cue)).Length];
@@ -48,6 +49,7 @@ namespace SoulSeeker
             abilities.Parried += () => Happened(Cue.Parried);
             abilities.Blasted += () => Happened(Cue.Blasted);
             rig.GetComponent<PlayerLeap>().Landed += () => Happened(Cue.Leapt);
+            if (_weaponPanel != null) _weaponPanel.Opened += () => Happened(Cue.PanelOpened);
             _panel.localScale = Vector3.zero;
         }
 
@@ -64,6 +66,7 @@ namespace SoulSeeker
                 case Cue.Boosted: return stats.Boosted && _island != null && _island.InCombat;
                 case Cue.SoulReady: return stats.Soul >= stats.Tuning.blastCost && _island != null && _island.InCombat;
                 case Cue.FragmentFree: return _fragment != null && _fragment.IsOpen;
+                case Cue.FragmentTaken: return _fragment != null && !_fragment.isActiveAndEnabled;
                 default: return _happened[(int)cue];
             }
         }

@@ -34,6 +34,7 @@ namespace SoulSeeker
         public string CurrentMoveName => _move != null && CurrentPhase != Phase.Idle ? _move.name : "-";
         public WeaponData Data => _data;
         public bool GuardPose { get; set; }
+        public bool Blocked { get; set; }           // a panel uses the trigger
         public event Action<DamageInfo> HitLanded;
 
         private void Start() => ApplyPose(_data.restPosition, Quaternion.Euler(_data.restEuler));
@@ -67,6 +68,7 @@ namespace SoulSeeker
 
         private void ReadInput()
         {
+            if (Blocked) { _held = _buffered = false; return; }
             var attack = _rig.input.Attack;
             if (attack.WasPressedThisFrame()) { _held = true; _heldFor = 0f; }
             if (_held) _heldFor += Time.deltaTime;

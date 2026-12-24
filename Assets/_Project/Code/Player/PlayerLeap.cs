@@ -10,7 +10,7 @@ namespace SoulSeeker
         [SerializeField] private CharacterController _body;
         [SerializeField] private GameObject _locomotion;
         [SerializeField] private ScreenFader _fader;
-        [SerializeField] private float _duration = 0.9f;
+        [SerializeField] private float _duration = 0.6f;
         [SerializeField] private float _arcHeight = 1.6f;
 
         private Vector3 _from, _to;

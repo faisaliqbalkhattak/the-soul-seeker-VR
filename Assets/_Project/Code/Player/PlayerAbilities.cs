@@ -15,6 +15,7 @@ namespace SoulSeeker
         private bool _firedThisHold;
 
         public event Action Parried;
+        public event Action ParryRefused;
         public event Action Blasted;
         public bool Guarding => _guard > 0f;
         public float BlastCharge => Mathf.Clamp01(_hold / _rig.stats.Tuning.blastHoldTime);
@@ -23,6 +24,7 @@ namespace SoulSeeker
         {
             float dt = Time.deltaTime;
             _parryCooldown -= dt; _blastCooldown -= dt;
+            if (_rig.weapon.Blocked) { _hold = 0f; UpdateRing(dt); return; }   // a panel is open
             if (_rig.input.Parry.WasPressedThisFrame()) TryParry();
             if (_guard > 0f) { _guard -= dt; CheckParry(); }
             if (_pose > 0f) _pose -= dt;
@@ -34,7 +36,7 @@ namespace SoulSeeker
         public void TryParry()
         {
             if (_parryCooldown > 0f || BothHandsGripping()) return;
-            if (!_rig.stats.Boosted) { _rig.Pulse(true, 0.1f, 0.03f); return; }
+            if (!_rig.stats.Boosted) { _rig.Pulse(true, 0.1f, 0.03f); ParryRefused?.Invoke(); return; }
             _guard = _pose = _rig.stats.Tuning.parryGuardTime;
             _parryCooldown = _rig.stats.Tuning.parryCooldown;
         }

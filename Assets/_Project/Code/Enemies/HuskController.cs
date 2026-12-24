@@ -7,20 +7,24 @@ namespace SoulSeeker
     [RequireComponent(typeof(CharacterController))]
     public class HuskController : MonoBehaviour, IDamageable
     {
-        public enum State { Watch, Alert, Chase, Circle, Telegraph, Strike, Recover, SeekWisp, Hit, Staggered, Airborne, Dead }
+        public enum State { Watch, Alert, Chase, Circle, Telegraph, Strike, Recover, SeekWisp, Hit, Staggered, Airborne, Dying, Dead }
 
         [Serializable]
         public class AttackAnimation
         {
             public string state = "AttackA";
             [Tooltip("Seconds into the clip where the blade lands")] public float impactTime = 0.4f;
+            [Tooltip("Longer than 1 = easier to see coming")] public float telegraph = 1f;
+            [Tooltip("Index of the attack that follows at once, or -1")] public int then = -1;
         }
 
         [SerializeField] private EnemyData _data;
         [SerializeField] private Animator _animator;
         [SerializeField] private Renderer[] _renderers;
+        [SerializeField] private bool _textured;              // keeps its own colours instead of the red body
         [SerializeField] private Transform _blade;
         [SerializeField] private GameObject[] _armourPieces;   // one more is shown per level
+        [SerializeField] private GameObject[] _pips;           // one per level, on the chest
         [SerializeField] private GameObject _healthBar;
         [SerializeField] private Transform _healthFill;
         [SerializeField] private AttackAnimation[] _attacks;
@@ -33,14 +37,16 @@ namespace SoulSeeker
         private MaterialPropertyBlock _block;
         private Island _island;
         private SoulWisp _wisp;
-        private Vector3 _knock;
+        private Vector3 _knock, _modelHome;
+        private Transform _hips, _skull;
         private float _health, _stateTime, _verticalSpeed, _flash, _hitStop, _boost, _strafeSign = 1f, _wispCheck, _planarSpeed;
         private float _window, _lead;
-        private bool _struck, _hasToken, _exposed;
+        private bool _struck, _hasToken, _exposed, _calledWisps;
+        private int _then = -1;
 
         public State Current { get; private set; }
         public EnemyData Data => _data;
-        public bool IsAlive => Current != State.Dead;
+        public bool IsAlive => Current != State.Dead && Current != State.Dying;
         public bool HasNoticed => IsAlive && Current != State.Watch;
         public bool Boosted => _boost > 0f;
         public bool CanBeParried => Current == State.Telegraph;
@@ -51,6 +57,8 @@ namespace SoulSeeker
         {
             _body = GetComponent<CharacterController>();
             _block = new MaterialPropertyBlock();
+            _modelHome = _animator.transform.localPosition;
+            _hips = _animator.GetBoneTransform(HumanBodyBones.Hips); _skull = _animator.GetBoneTransform(HumanBodyBones.Head);
         }
 
         private void Start() => Apply();
@@ -67,6 +75,7 @@ namespace SoulSeeker
             transform.localScale = Vector3.one * _data.scale;
             _strafeSign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
             for (int i = 0; i < _armourPieces.Length; i++) _armourPieces[i].SetActive(i < _data.level - 1);
+            for (int i = 0; i < _pips.Length; i++) _pips[i].SetActive(i < _data.level);
             if (_healthBar != null) _healthBar.SetActive(false);
             Tint(_data.bodyColour);
             Enter(State.Watch);
@@ -85,8 +94,27 @@ namespace SoulSeeker
 
             Vector3 move = Vector3.zero;
             if (rig != null && !rig.stats.IsDead) move = Think(rig, dt);
-            else if (Current != State.Airborne) { Enter(State.Watch); }
+            else if (Current != State.Airborne && Current != State.Dying) Enter(State.Watch);
             Step(move, dt);
+        }
+
+        /// Attack clips lunge about a metre. Hold the body back so it never fills the player's view.
+        private void LateUpdate()
+        {
+            var rig = PlayerRig.Instance;
+            if (rig == null || _hips == null || !IsAlive) return;
+            var model = _animator.transform;
+            model.localPosition = _modelHome;
+            Vector3 eyes = rig.head.position;
+            Vector3 push = PushBack(_skull.position, eyes), other = PushBack(_hips.position, eyes);
+            model.position += push.sqrMagnitude > other.sqrMagnitude ? push : other;
+        }
+
+        private Vector3 PushBack(Vector3 bone, Vector3 eyes)
+        {
+            Vector3 away = bone - eyes; away.y = 0f;
+            float d = away.magnitude, wanted = _data.personalSpace * _data.scale;
+            return d >= wanted ? Vector3.zero : (d > 0.05f ? away / d : -transform.forward) * (wanted - d);
         }
 
         private Vector3 Think(PlayerRig rig, float dt)
@@ -123,7 +151,7 @@ namespace SoulSeeker
                     if (_hasToken || (_stateTime > 0.35f && (_island == null || _island.TryTakeToken(this))))
                     {
                         _hasToken = true;
-                        if (distance <= _data.attackRange) { BeginAttack(); return Vector3.zero; }
+                        if (distance <= _data.attackRange) { BeginAttack(UnityEngine.Random.Range(0, _attacks.Length)); return Vector3.zero; }
                         return dir * speed;             // step in
                     }
                     Vector3 side = Vector3.Cross(Vector3.up, dir) * _strafeSign;
@@ -138,7 +166,8 @@ namespace SoulSeeker
                     return distance > 1.1f ? dir * 0.8f : Vector3.zero;
 
                 case State.Strike:
-                    if (_stateTime >= 0.15f) Enter(State.Recover);
+                    if (_stateTime < 0.15f) return Vector3.zero;
+                    if (_then >= 0) BeginAttack(_then); else Enter(State.Recover);
                     return Vector3.zero;
 
                 case State.Recover:
@@ -168,6 +197,10 @@ namespace SoulSeeker
 
                 case State.Airborne:
                     if (_stateTime > 0.2f && _body.isGrounded) Enter(State.Staggered);
+                    return Vector3.zero;
+
+                case State.Dying:
+                    if (_stateTime >= _data.dyingTime) Die(Vector3.up);
                     return Vector3.zero;
             }
             return Vector3.zero;
@@ -248,13 +281,14 @@ namespace SoulSeeker
 
         // ---------------------------------------------------------------- attacks
 
-        private void BeginAttack()
+        private void BeginAttack(int index)
         {
-            var attack = _attacks[UnityEngine.Random.Range(0, _attacks.Length)];
+            var attack = _attacks[index];
+            _then = attack.then;
             Enter(State.Telegraph);
             _struck = false;
             // Stretch the wind-up, then swing at full speed, so the blade lands exactly when the parry window closes.
-            _window = _data.parryWindow * (_island != null && _island.SlowTelegraphs ? 2f : 1f);
+            _window = _data.parryWindow * attack.telegraph * (_island != null && _island.SlowTelegraphs ? 2f : 1f);
             _lead = Mathf.Min(0.1f, attack.impactTime * 0.5f);
             _animator.SetFloat(ActionSpeedId, (attack.impactTime - _lead) / Mathf.Max(0.05f, _window - _lead));
             _animator.CrossFadeInFixedTime(attack.state, 0.08f);
@@ -301,7 +335,7 @@ namespace SoulSeeker
 
         public bool TakeDamage(DamageInfo info)
         {
-            if (Current == State.Dead) return false;
+            if (!IsAlive) return false;
             float amount = info.amount * (info.ignoreArmour ? 1f : 1f - _data.armour);
             if (_exposed && Current == State.Staggered) amount *= 2f; // only a parry opens an enemy up
             _health -= amount;
@@ -309,17 +343,26 @@ namespace SoulSeeker
             if (_healthFill != null) _healthFill.localScale = new Vector3(Health01, 1f, 1f);
 
             var fx = CombatFx.Instance;
-            if (_health <= 0f) { Die(info.direction); return true; }
+            if (_data.isBoss && !_calledWisps && Health01 <= 0.5f && _island != null) { _calledWisps = true; _island.ReleaseWisps(2); }
+            if (_health <= 0f)
+            {
+                if (!_data.isBoss) { Die(info.direction); return true; }
+                ReleaseToken(); _exposed = false; _knock = Vector3.zero; _healthBar.SetActive(false);
+                Enter(State.Dying);
+                _animator.CrossFadeInFixedTime("Stagger", 0.1f);
+                if (fx != null) fx.Telegraph(transform.position + Vector3.up * 1.4f);
+                return true;
+            }
 
             if (fx != null) fx.Hit(info.point, info.direction, _data.bodyColour, info.kind != HitKind.Light);
             _flash = 0.1f;
             _hitStop = info.kind == HitKind.Light ? 0.05f : 0.09f;
             // knock is a speed that decays at 5/s, so distance = speed / 5
-            float push = info.knockback + (info.kind == HitKind.Heavy ? 0.5f : 0.1f);
+            float push = (info.knockback + (info.kind == HitKind.Heavy ? 0.5f : 0.1f)) * (_data.isBoss ? 0.5f : 1f);
             _knock += info.direction * push * 5f;
 
             if (info.kind == HitKind.Blast) { ReleaseToken(); _verticalSpeed = 3.2f; _exposed = false; Enter(State.Airborne); _animator.CrossFadeInFixedTime("Knockdown", 0.05f); }
-            else if (info.stagger) { ReleaseToken(); Stagger(); }
+            else if (info.stagger && !_data.isBoss) { ReleaseToken(); Stagger(); }   // only a parry staggers the boss
             else if (!Boosted && !_data.isBoss && Current != State.Staggered)
             {
                 ReleaseToken(); Enter(State.Hit);
@@ -352,13 +395,14 @@ namespace SoulSeeker
             Color target = _data.bodyColour;
             if (Boosted) target = Color.Lerp(target, new Color(0.25f, 0.72f, 1f), 0.55f);
             if (Current == State.Telegraph) target = Color.Lerp(target, Color.white, 0.35f + 0.35f * Mathf.PingPong(_stateTime * 8f, 1f));
+            if (Current == State.Dying) target = Color.Lerp(target, Color.white, 0.4f + 0.6f * Mathf.PingPong(_stateTime * (3f + 5f * _stateTime), 1f));
             if (_flash > 0f) target = Color.white;
             Tint(target);
         }
 
         private void Tint(Color colour)
         {
-            if (_data.isBoss && !Boosted && _flash <= 0f && Current != State.Telegraph) colour = Color.white; // the boss keeps its texture
+            if (_textured && !Boosted && _flash <= 0f && Current != State.Telegraph && Current != State.Dying) colour = Color.white;
             _block.SetColor(BaseColourId, colour);
             for (int i = 0; i < _renderers.Length; i++) _renderers[i].SetPropertyBlock(_block);
         }
