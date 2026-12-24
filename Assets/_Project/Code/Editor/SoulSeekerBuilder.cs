@@ -94,6 +94,8 @@ namespace SoulSeeker.EditorTools
         public static void ConfigureXR()
         {
             PlayerSettings.runInBackground = true; // otherwise the view freezes when a headset menu takes focus
+            PlayerSettings.productName = "The Soul Seeker"; PlayerSettings.companyName = "Soul Seeker Team";
+            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.soulseekerteam.soulseeker");
             var general = AssetDatabase.LoadMainAssetAtPath("Assets/XR/XRGeneralSettingsPerBuildTarget.asset");
             if (general != null) EditorBuildSettings.AddConfigObject("com.unity.xr.management.loader_settings", general, true);
             var openxr = AssetDatabase.LoadMainAssetAtPath("Assets/XR/Settings/OpenXR Package Settings.asset");

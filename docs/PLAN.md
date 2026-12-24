@@ -10,9 +10,10 @@ This file replaces the schedule in the old `DEV_PLAN.md`. The design and its num
 | Project | `D:\Unity\VR Project\the-soul-seeker-VR`, branch `abdulhadi/gameplay` (local, not pushed) |
 | Unity | 6000.6.2f1 here. The team's `main` is 6000.3.21f1 (see section 6) |
 | Our work | Only in `Assets/_Project/` (code in `Code/`). The team's scenes and prefabs are never edited, only copied |
-| Rebuild | Menu **Soul Seeker > Build Everything** regenerates data, animators, prefabs and the test arena |
-| Test arena | `Assets/_Project/Scenes/90_CombatGym.unity` |
-| Repeatable tests | `tools/play_tests/*.cs`, run with `unity cmd script eval --file <file>` from the project folder |
+| Rebuild | Menu **Soul Seeker > Build Everything** regenerates data, animators, prefabs, panels, the test arena and all three levels |
+| Levels | `Assets/_Project/Scenes/`: `10_Level1`, `20_Level2`, `30_Throne`; test arena `90_CombatGym` |
+| Repeatable tests | **Soul Seeker > Test > Auto-play this level** plays the open level by itself. Single checks: `tools/play_tests/*.cs`, run with `unity cmd script eval --file <file>` |
+| Test builds | **Soul Seeker > Build**, written to `D:\Unity\VR Project\Builds` |
 | What is really verified | `docs/PROGRESS.md` |
 | Old docs | `D:\Unity\VR Project\soul-seeker\docs\` |
 | Headset | Unknown. Everything uses generic OpenXR, so it is not needed until task 5.1 |
@@ -49,31 +50,31 @@ Tick a task only when its check passes in Play Mode with no Console errors.
 - [x] 1.1 Project set up: branch, XR packages, builder, sounds. *Check: Build Everything runs, no compile errors*
 - [x] 1.2 Enemy AI. *Check: standing still, the player is noticed, chased, attacked and killed*
 - [x] 1.3 Player attacks. *Check: each katana swing hits once with the right damage; combo is 20, 20, 30; heavy is 45 and staggers*
-- [ ] 1.4 Swing look: hand and blade position, trail, enemy attack timing matches the damage moment
-- [ ] 1.5 Parry, wisps, boost, Soul Blast. *Check: each works by its real input, not only by debug key.* Left: the crossed-controllers gesture and its fallback (both grips and triggers)
+- [x] 1.4 Swing look: hand and blade position, trail, enemy attack timing matches the damage moment
+- [x] 1.5 Parry, wisps, boost, Soul Blast. *Check: each works by its real input, not only by debug key.*
 - [x] 1.6 Sarab (Kuero) uses the shared animations. *Check: no twisted limbs, both swords in hand.* The fight itself is task 3.3
 - [ ] 1.7 Ten-minute play test; tune numbers in the builder
 
 ### Sat 26: Level 1
-- [ ] 2.1 Copy the team's Level 1 to `Scenes/10_Level1`. Add the player, islands, enemies (1 / 2 / 3) and linked jump pads
-- [ ] 2.2 Falling off, invisible edges, colliders. *Check: the player cannot leave an island except by a pad*
-- [ ] 2.3 Fragment at the shrine: level up, colour returns, next scene loads
-- [ ] 2.4 Death: fade, restart the level. *Check: works three times in a row*
-- [ ] 2.5 Short tutorial cards: move, attack, wisp, parry, Soul Blast
-- [ ] 2.6 First test build, so build problems show up early. Windows first; Android too if the headset is standalone (Android took 17 minutes in Lab 12). *Check: it starts and reaches Level 1*
+- [x] 2.1 Copy the team's Level 1 to `Scenes/10_Level1`. Add the player, islands, enemies (1 / 2 / 3) and linked jump pads
+- [x] 2.2 Falling off, invisible edges, colliders. *Check: the player cannot leave an island except by a pad*
+- [x] 2.3 Fragment at the shrine: level up, colour returns, next scene loads
+- [x] 2.4 Death: fade, restart the level. *Check: works three times in a row*
+- [x] 2.5 Short tutorial cards: move, attack, wisp, parry, Soul Blast
+- [x] 2.6 First test build. Windows: 190 MB, no errors, the first one took 13 minutes. Android only if the headset is standalone; it needs about 10 GB of free disk
 - [ ] 2.7 Try the Unity 6000.3 route in section 6, if the team wants that version
 
 ### Sun 27: more content
-- [ ] 3.1 Weapon panel (left Y button, locked in combat) and the spear
-- [ ] 3.2 Level 2 in the same way, enemies 2 / 3 / 3 at levels 2 and 3
-- [ ] 3.3 `30_Throne`: one island, two level 3 guards and Sarab
-- [ ] 3.4 Full run: Level 1, Level 2, Throne, end panel
+- [x] 3.1 Weapon panel (left Y button, locked in combat) and the spear
+- [x] 3.2 Level 2 in the same way, enemies 2 / 3 / 3 at levels 2 and 3
+- [x] 3.3 `30_Throne`: one island, two level 3 guards and Sarab
+- [x] 3.4 Full run: Level 1, Level 2, Throne, end panel
 
 ### Mon 28: finish and freeze
-- [ ] 4.1 Start menu: Begin, Comfort, Quit
-- [ ] 4.2 Comfort: snap or smooth turn, vignette off / low / high
-- [ ] 4.3 Wind and simple music, sound levels
-- [ ] 4.4 Hands: replace the controller models with gauntlets
+- [x] 4.1 Start menu: Begin, Comfort, Quit; pause menu on the left menu button
+- [x] 4.2 Comfort: snap or smooth turn, vignette off / low / high, seated height
+- [x] 4.3 Wind and simple music, sound levels. *Nobody has listened to it yet*
+- [x] 4.4 Hands: replace the controller models with gauntlets
 - [ ] 4.5 Bug pass. **Feature freeze**
 
 ### Tue 29: headset
