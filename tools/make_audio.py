@@ -1,0 +1,28 @@
+"""Generates every sound effect, so no third-party audio licence is needed. Run: python tools/make_audio.py"""
+import numpy as np, wave, os
+R=44100; rng=np.random.default_rng(7); OUT=os.path.join(os.path.dirname(__file__),'..','Assets','_Project','Audio')
+t=lambda s: np.arange(int(R*s))/R
+def env(n,a,d): x=np.arange(n)/R; return np.minimum(1,x/max(a,1e-4))*np.exp(-x/d)
+def noise(n,lo,hi):
+    f=np.fft.rfft(rng.standard_normal(n)); q=np.fft.rfftfreq(n,1/R); f*=((q>lo)&(q<hi)); x=np.fft.irfft(f,n); return x/np.abs(x).max()
+def save(name,x,peak=.8):
+    x=np.asarray(x,float); k=min(len(x),int(.004*R)); x[-k:]*=np.linspace(1,0,k); x=x/np.abs(x).max()*peak
+    w=wave.open(os.path.join(OUT,name+'.wav'),'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((x*32767).astype('<i2').tobytes()); w.close()
+def glass(s,n,lo,hi,d):
+    x=np.zeros(int(R*s)); T=t(s)
+    for _ in range(n):
+        o=int(rng.uniform(0,.35*s)*R) if n>8 else 0; f=rng.uniform(lo,hi); L=len(x)-o; x[o:]+=rng.uniform(.3,1)*np.sin(2*np.pi*f*T[:L]+rng.uniform(0,6))*np.exp(-T[:L]/rng.uniform(d*.4,d))
+    return x
+T=t(.25); save('Hit',glass(.25,7,1800,6500,.05)+2.5*noise(len(T),1500,9000)*env(len(T),.001,.02)+1.5*np.sin(2*np.pi*140*T)*env(len(T),.001,.04))
+T=t(.45); save('HeavyHit',glass(.45,8,1200,5000,.08)+3*noise(len(T),700,7000)*env(len(T),.001,.04)+4*np.sin(2*np.pi*(70+60*np.exp(-T/.04))*T)*env(len(T),.002,.12))
+T=t(1.3); save('Shatter',glass(1.3,60,1500,8000,.18)+5*noise(len(T),1200,10000)*env(len(T),.001,.09)+3*np.sin(2*np.pi*75*T)*env(len(T),.002,.12))
+T=t(.5); ph=2*np.pi*np.cumsum(1400+2600*(T/.5)**1.5)/R; save('Telegraph',(np.sin(ph)+.5*np.sin(1.51*ph)+.3*noise(len(T),3000,9000))*np.minimum(1,T/.35)*np.exp(-np.maximum(0,T-.4)/.04),.6)
+T=t(.9); save('Parry',sum(a*np.sin(2*np.pi*f*T)*np.exp(-T/d) for f,a,d in((1180,1,.3),(1770,.8,.25),(2630,.7,.2),(3950,.5,.14),(5300,.3,.1)))+2*noise(len(T),2000,11000)*env(len(T),.001,.015))
+T=t(.9); save('Wisp',sum(np.sin(2*np.pi*f*T)*np.minimum(1,np.maximum(0,T-o)/.02)*np.exp(-np.maximum(0,T-o)/.25)*(T>=o) for f,o in((523,0),(784,.08),(1047,.16),(1568,.24))),.6)
+T=t(1.4); save('Blast',3*np.sin(2*np.pi*(38+70*np.exp(-T/.12))*T)*env(len(T),.004,.45)+1.4*noise(len(T),60,900)*env(len(T),.004,.25)+.5*noise(len(T),900,5000)*env(len(T),.02,.2),.95)
+T=t(.3); save('Hurt',np.sin(2*np.pi*(65+70*np.exp(-T/.03))*T)*env(len(T),.002,.09)+.5*noise(len(T),100,700)*env(len(T),.002,.04))
+T=t(1.8); save('Clear',sum(np.sin(2*np.pi*f*T)*np.minimum(1,np.maximum(0,T-o)/.03)*np.exp(-np.maximum(0,T-o)/.6)*(T>=o) for f,o in((392,0),(494,.12),(587,.24),(784,.36))),.6)
+T=t(.28); n=noise(len(T),500,4500); save('Swing',n*np.sin(np.pi*T/.28)**2,.5)
+T=t(8); a=noise(len(T),60,420)*(.6+.4*np.sin(2*np.pi*T/8)); b=noise(len(T),300,1100)*(.5+.5*np.sin(2*np.pi*T/4+1))*.35; x=a+b; k=R; x[:k]=x[:k]*np.linspace(0,1,k)+x[-k:]*np.linspace(1,0,k); save('Wind',x[:-k],.45)
+T=t(2); save('WispHum',sum(a*np.sin(2*np.pi*f*T) for f,a in((220,1),(330,.6),(441,.4),(660,.2)))*(.8+.2*np.sin(2*np.pi*2*T)),.4)
+print(sorted(os.listdir(OUT)))
