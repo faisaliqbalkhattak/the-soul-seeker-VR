@@ -25,6 +25,9 @@ MonoBehaviour:
   noticeRange: 12
   circleDistance: 3
   attackRange: 2.1
+  strikeSlack: 0.15
+  windUpStep: 0
+  personalSpace: 0.8
   recoverTime: 0.6
   staggerTime: 1.5
   flinchTime: 0.3

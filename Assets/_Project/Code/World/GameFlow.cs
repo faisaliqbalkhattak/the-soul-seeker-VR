@@ -46,6 +46,7 @@ namespace SoulSeeker
         private IEnumerator Restart()
         {
             _busy = true; _progress.deaths++;
+            if (_progress.fullHealthAfterDeath) _progress.health = -1f;
             if (_fader != null) _fader.Fade(0f, 1f, 1.5f);
             yield return new WaitForSeconds(2f);
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);

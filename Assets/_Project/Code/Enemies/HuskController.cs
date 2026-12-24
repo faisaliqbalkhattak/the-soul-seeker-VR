@@ -50,6 +50,7 @@ namespace SoulSeeker
         public bool HasNoticed => IsAlive && Current != State.Watch;
         public bool Boosted => _boost > 0f;
         public bool CanBeParried => Current == State.Telegraph;
+        public float TimeInState => _stateTime;
         public float Health01 => Mathf.Clamp01(_health / _data.maxHealth);
         public event Action<HuskController> Died;
 
@@ -163,7 +164,7 @@ namespace SoulSeeker
                     Face(dir, dt, 200f);
                     if (_stateTime >= _window - _lead) _animator.SetFloat(ActionSpeedId, 1f);
                     if (_stateTime >= _window) Strike(rig, distance, dir, heightGap);
-                    return distance > 1.1f ? dir * 0.8f : Vector3.zero;
+                    return distance > 1.1f ? dir * _data.windUpStep : Vector3.zero;
 
                 case State.Strike:
                     if (_stateTime < 0.15f) return Vector3.zero;
@@ -301,7 +302,7 @@ namespace SoulSeeker
             _animator.SetFloat(ActionSpeedId, 1f);
             if (_struck) return;
             _struck = true;
-            bool inReach = distance <= _data.attackRange + 0.45f && heightGap < 1.5f;
+            bool inReach = distance <= _data.attackRange + _data.strikeSlack && heightGap < 1.5f;
             bool inFront = Vector3.Dot(transform.forward, dir) > 0.4f;
             if (inReach && inFront) rig.stats.TakeDamage(_data.damage * (Boosted ? 1.3f : 1f));
         }

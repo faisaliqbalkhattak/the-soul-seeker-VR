@@ -20,6 +20,8 @@ namespace SoulSeeker
         public float noticeRange = 12f;
         public float circleDistance = 3f;
         public float attackRange = 1.7f;
+        [Tooltip("Added to the attack range when the blade lands. Smaller = easier to step away from")] public float strikeSlack = 0.15f;
+        [Tooltip("Metres per second toward the player while winding up")] public float windUpStep = 0f;
         [Tooltip("The model never comes closer to the player's eyes than this")] public float personalSpace = 0.8f;
         public float recoverTime = 0.6f;
         public float staggerTime = 1.5f;

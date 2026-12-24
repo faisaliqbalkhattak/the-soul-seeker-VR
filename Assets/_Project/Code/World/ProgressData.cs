@@ -7,6 +7,8 @@ namespace SoulSeeker
     [CreateAssetMenu(menuName = "Soul Seeker/Progress")]
     public class ProgressData : ScriptableObject
     {
+        [Tooltip("Off = as designed: a level restarts with the health it was entered with")] public bool fullHealthAfterDeath;
+
         [NonSerialized] public bool started;
         [NonSerialized] public int playerLevel = 1, weapon, deaths;
         [NonSerialized] public float health = -1f;      // below zero = full
