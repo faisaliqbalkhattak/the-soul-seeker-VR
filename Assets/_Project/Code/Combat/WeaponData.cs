@@ -1,0 +1,35 @@
+using System;
+using UnityEngine;
+
+namespace SoulSeeker
+{
+    /// One authored swing. Poses are local to the hand: the blade points along +Z.
+    [Serializable]
+    public class AttackMove
+    {
+        public string name;
+        public float damage = 20f;
+        public float windUp = 0.08f;
+        public float active = 0.15f;
+        public float recovery = 0.2f;
+        public HitKind kind = HitKind.Light;
+        public float knockback;
+        public bool stagger;
+        public Vector3 readyPosition, readyEuler;
+        public Vector3 endPosition, endEuler;
+    }
+
+    [CreateAssetMenu(menuName = "Soul Seeker/Weapon")]
+    public class WeaponData : ScriptableObject
+    {
+        public string displayName;
+        public float reach = 1f;
+        public AttackMove[] lightCombo;
+        public AttackMove heavy;
+        public float comboReset = 0.8f;
+        public float heavyHoldTime = 0.5f;
+        public Vector3 restPosition;
+        public Vector3 restEuler = new Vector3(-50f, 0f, 0f);
+        public int requiredPlayerLevel = 1;
+    }
+}
