@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/20_Level2.unity
     guid: 58aafa9fb53bfd144a8d94ef238ca701
+  - enabled: 1
+    path: Assets/_Project/Scenes/30_Throne.unity
+    guid: 072b1ebba3323fc448f9009183acbf24
   - enabled: 0
     path: Assets/Scenes/Level1_ShatteredCourtyard.unity
     guid: 210aae2418c21bd44b1eef2428b3f76a

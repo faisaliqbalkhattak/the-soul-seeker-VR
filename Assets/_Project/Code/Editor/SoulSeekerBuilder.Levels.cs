@@ -23,8 +23,10 @@ namespace SoulSeeker.EditorTools
         private class LevelPlan
         {
             public string source, name, next = "";
-            public Color accent, fog;
-            public bool startsRun, tutorial;
+            public Action build;                     // makes the scenery when there is no team scene to copy
+            public int entryLevel;
+            public Color accent, fog, shade = Color.white;
+            public TutorialCards.Card[] cards = new TutorialCards.Card[0];
             public IslandPlan[] islands;
         }
 
@@ -32,7 +34,7 @@ namespace SoulSeeker.EditorTools
         {
             new LevelPlan
             {
-                source = "Assets/Scenes/Level1_ShatteredCourtyard.unity", name = "10_Level1", next = "20_Level2", startsRun = true, tutorial = true,
+                source = "Assets/Scenes/Level1_ShatteredCourtyard.unity", name = "10_Level1", next = "20_Level2", entryLevel = 1, cards = FirstCards(),
                 accent = new Color(.949f, .722f, .294f), fog = new Color(1f, .9f, .7f),
                 islands = new[]
                 {
@@ -43,13 +45,24 @@ namespace SoulSeeker.EditorTools
             },
             new LevelPlan
             {
-                source = "Assets/Scenes/Level2_AshenGrove.unity", name = "20_Level2",
+                source = "Assets/Scenes/Level2_AshenGrove.unity", name = "20_Level2", next = "30_Throne", entryLevel = 2,
+                cards = new[] { Card("You remember your spear\nPress Y to change weapon", TutorialCards.Cue.Start, TutorialCards.Cue.PanelOpened) },
                 accent = new Color(.91f, .4f, .165f), fog = new Color(1f, .78f, .62f),
                 islands = new[]
                 {
-                    new IslandPlan { name = "Island_Overlook", spawnDelay = 3f, enemies = new[] { ("", -1.7f, 1.6f, 2), ("", 1.7f, 1.6f, 2) } },
+                    new IslandPlan { name = "Island_Overlook", spawnDelay = 10f, enemies = new[] { ("", -1.7f, 1.6f, 2), ("", 1.7f, 1.6f, 2) } },
                     new IslandPlan { name = "Island_GroveArena", enemies = new[] { ("EnemySpawn_1", 0f, 0f, 2), ("EnemySpawn_2", 0f, 0f, 2), ("EnemySpawn_3", 0f, 0f, 2) } },
                     new IslandPlan { name = "Island_SpiritAltar", enemies = new[] { ("GuardianSpawn", 0f, .6f, 3), ("GuardianSpawn", -2.4f, -.3f, 2), ("GuardianSpawn", 2.4f, -.3f, 2) } }
+                }
+            },
+            new LevelPlan
+            {
+                build = BuildThroneScenery, name = "30_Throne", entryLevel = 3, shade = new Color(.7f, .67f, .78f),
+                accent = new Color(.42f, .247f, .831f), fog = new Color(.86f, .8f, 1f),
+                islands = new[]
+                {
+                    new IslandPlan { name = "Island_Gate", enemies = new (string, float, float, int)[0] },
+                    new IslandPlan { name = "Island_Throne", wispInterval = 8f, enemies = new[] { ("GuardianSpawn", 0f, 0f, 5), ("GuardianSpawn", -3f, -1.5f, 3), ("GuardianSpawn", 3f, -1.5f, 3) } }
                 }
             }
         };
@@ -70,11 +83,15 @@ namespace SoulSeeker.EditorTools
         private static void BuildLevel(LevelPlan plan)
         {
             string path = Root + "Scenes/" + plan.name + ".unity";
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            File.Copy(plan.source, path, true);   // overwriting the file keeps the scene's identity (its .meta)
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-            var scene = EditorSceneManager.OpenScene(path);
-            foreach (var n in new[] { "Main Camera", "SpiritBalls" }) { var old = GameObject.Find(n); if (old != null) UnityEngine.Object.DestroyImmediate(old); }
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            if (plan.build != null) plan.build();
+            else
+            {
+                File.Copy(plan.source, path, true);   // overwriting the file keeps the scene's identity (its .meta)
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                scene = EditorSceneManager.OpenScene(path);
+                foreach (var n in new[] { "Main Camera", "SpiritBalls", "Global Volume" }) { var old = GameObject.Find(n); if (old != null) UnityEngine.Object.DestroyImmediate(old); }
+            }
             Physics.SyncTransforms();
             Recolour(plan);
 
@@ -85,17 +102,21 @@ namespace SoulSeeker.EditorTools
 
             var start = GameObject.Find("PlayerSpawn").transform;
             var player = Place(Root + "Prefabs/PlayerRig.prefab", Floor(start.position), start.eulerAngles.y);
+            var panels = Place(Root + "Prefabs/Panels.prefab", Vector3.zero); panels.transform.SetParent(logic);
             var flow = new GameObject("Game flow").AddComponent<GameFlow>(); flow.transform.SetParent(logic);
             Set(flow, "_nextScene", plan.next); Set(flow, "_fader", player.GetComponent<ScreenFader>()); Set(flow, "_progress", Asset<ProgressData>(Root + "Data/Progress.asset"));
-            Set(flow, "_startsRun", plan.startsRun); Set(flow, "_accentFog", plan.fog);
+            Set(flow, "_entryLevel", plan.entryLevel); Set(flow, "_accentFog", plan.fog); Set(flow, "_sun", GameObject.Find("Directional Light").GetComponent<Light>());
+            Set(flow, "_endPanel", plan.next == "" ? panels.GetComponentInChildren<EndPanel>(true) : null);
 
             var fragment = FreeSpirit(plan.islands.Last().name, islands.Last(), flow, logic);
-            if (plan.tutorial) MakeTutorial(logic, fragment);
+            var waiting = new List<Behaviour> { islands[0] };
+            if (plan.cards.Length > 0) waiting.Add(MakeTutorial(logic, fragment, panels.GetComponentInChildren<WeaponPanel>(true), plan.cards));
+            if (plan.entryLevel == 1) Set(panels.GetComponentInChildren<MenuPanel>(true), "_waitForBegin", waiting.ToArray());
 
             var wind = new GameObject("Wind").AddComponent<AudioSource>(); wind.transform.SetParent(logic);
             wind.clip = Clip("Wind"); wind.loop = true; wind.volume = .3f;
             var sim = Place(Simulator, Vector3.zero); sim.tag = "EditorOnly";
-            EditorSceneManager.SaveScene(scene);
+            EditorSceneManager.SaveScene(scene, path);
         }
 
         /// Swaps the scenery to our shader, which can take its colour back at the end of the level.
@@ -112,7 +133,7 @@ namespace SoulSeeker.EditorTools
                         if (mats[i] == null || !strength.TryGetValue(mats[i].name, out float k)) continue;
                         if (!made.TryGetValue(mats[i], out var m))
                         {
-                            var pale = mats[i].GetColor("_BaseColor");
+                            var pale = mats[i].GetColor("_BaseColor") * plan.shade;
                             m = MakeMat("World_" + plan.name.Substring(3) + "_" + mats[i].name, "SoulSeeker/World", pale);
                             m.SetColor("_Accent", Color.Lerp(pale, plan.accent, k)); made[mats[i]] = m;
                         }
@@ -201,28 +222,30 @@ namespace SoulSeeker.EditorTools
             return f;
         }
 
-        private static void MakeTutorial(Transform parent, Fragment fragment)
+        private static TutorialCards.Card Card(string text, TutorialCards.Cue show, TutorialCards.Cue done, TutorialCards.Cue after = TutorialCards.Cue.Start) =>
+            new TutorialCards.Card { text = text, show = show, done = done, after = after };
+
+        private static TutorialCards.Card[] FirstCards() => new[]
         {
-            TutorialCards.Card C(string text, TutorialCards.Cue show, TutorialCards.Cue done, TutorialCards.Cue after = TutorialCards.Cue.Start) => new TutorialCards.Card { text = text, show = show, done = done, after = after };
+            Card("Left stick to walk\nRight stick to turn", TutorialCards.Cue.Start, TutorialCards.Cue.Walked),
+            Card("Tap the right trigger to strike\nThree quick taps make a combo", TutorialCards.Cue.EnemyNear, TutorialCards.Cue.HitsLanded),
+            Card("Hold the trigger, then let go\nfor a heavy blow", TutorialCards.Cue.EnemyNear, TutorialCards.Cue.HeavyLanded),
+            Card("The way is open\nStand on the glowing ring", TutorialCards.Cue.WayOpen, TutorialCards.Cue.Leapt),
+            Card("A lost soul!\nTouch it before the Husk does", TutorialCards.Cue.WispNear, TutorialCards.Cue.BoostTaken),
+            Card("Squeeze the right grip to parry\nwhen the Husk flashes white", TutorialCards.Cue.Boosted, TutorialCards.Cue.Parried),
+            Card("Your soul is strong\nCross your hands to release it", TutorialCards.Cue.SoulReady, TutorialCards.Cue.Blasted, TutorialCards.Cue.Leapt),
+            Card("The cage is broken\nTouch the Fragment of Heart", TutorialCards.Cue.FragmentFree, TutorialCards.Cue.FragmentTaken)
+        };
+
+        private static TutorialCards MakeTutorial(Transform parent, Fragment fragment, WeaponPanel weapons, TutorialCards.Card[] list)
+        {
             var go = Child(parent, "Tutorial"); var cards = go.AddComponent<TutorialCards>();
             var panel = Child(go.transform, "Card").transform;
             Shape(panel, "Back", Quad, Mat("MAT_Dark"), new Vector3(0, 0, .01f), Vector3.zero, new Vector3(.92f, .19f, 1));
             Shape(panel, "Edge", Quad, Mat("MAT_Soul"), new Vector3(0, -.099f, .009f), Vector3.zero, new Vector3(.92f, .008f, 1));
-            var text = Child(panel, "Text").AddComponent<TextMesh>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); text.GetComponent<MeshRenderer>().sharedMaterial = text.font.material;
-            text.fontSize = 80; text.characterSize = .0052f; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center; text.color = Color.white;
-            Set(cards, "_panel", panel); Set(cards, "_text", text); Set(cards, "_fragment", fragment);
-            Set(cards, "_cards", new[]
-            {
-                C("Left stick to walk\nRight stick to turn", TutorialCards.Cue.Start, TutorialCards.Cue.Walked),
-                C("Tap the right trigger to strike\nThree quick taps make a combo", TutorialCards.Cue.EnemyNear, TutorialCards.Cue.HitsLanded),
-                C("Hold the trigger, then let go\nfor a heavy blow", TutorialCards.Cue.EnemyNear, TutorialCards.Cue.HeavyLanded),
-                C("The way is open\nStand on the glowing ring", TutorialCards.Cue.WayOpen, TutorialCards.Cue.Leapt),
-                C("A lost soul!\nTouch it before the Husk does", TutorialCards.Cue.WispNear, TutorialCards.Cue.BoostTaken),
-                C("Squeeze the right grip to parry\nwhen the Husk flashes white", TutorialCards.Cue.Boosted, TutorialCards.Cue.Parried),
-                C("Your soul is strong\nCross your hands to release it", TutorialCards.Cue.SoulReady, TutorialCards.Cue.Blasted, TutorialCards.Cue.Leapt),
-                C("The cage is broken\nTouch the Fragment of Heart", TutorialCards.Cue.FragmentFree, TutorialCards.Cue.FragmentFree)
-            });
+            Set(cards, "_panel", panel); Set(cards, "_text", Label(panel, "Text", "", Vector3.zero, .0416f)); Set(cards, "_fragment", fragment); Set(cards, "_weaponPanel", weapons);
+            Set(cards, "_cards", list);
+            return cards;
         }
     }
 }
