@@ -5,3 +5,9 @@
 /Materials/MAT_Kuero.mat.meta
 /Prefabs/Sarab.prefab
 /Prefabs/Sarab.prefab.meta
+# King model: the character belongs to Ubisoft, so it also stays out of the public repository.
+/Art/King/
+/Art/King.meta
+/Materials/MAT_King_*
+/Prefabs/King.prefab
+/Prefabs/King.prefab.meta

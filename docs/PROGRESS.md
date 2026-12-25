@@ -2,6 +2,13 @@
 
 **Read this, then `PLAN.md`.** Last session: Fri 25 Dec 2026, evening. The game now runs in the team's Unity version, **6000.3.21f1**, and has the changes Abdul Hadi asked for after playing it.
 
+## The king (26 Dec)
+
+- `tools/blender/rig_king.py` rigs and weights the king: 66 bones, 22,928 triangles, at most 4 bones per vertex. Step `Soul Seeker/Steps/King` builds `Prefabs/King.prefab`.
+- `RobeFollow` moves his robe and scabbard after the animation. Checked in the editor with 13 clips of the animation library, not yet in Play Mode or on a headset.
+- The model stays out of the repository (the character belongs to Ubisoft). Files: `D:\Unity\VR Project\Character\King`.
+- Next: the story scene.
+
 ## Changes after the first play test (these replace the older rules in GAME_DESIGN.md)
 
 | What | Now |
