@@ -36,13 +36,19 @@ namespace SoulSeeker.EditorTools
         {
             string path = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds", file));
             Directory.CreateDirectory(Path.GetDirectoryName(path));
+            AssetDatabase.Refresh();      // files changed by git must be read before the build starts, or the rendering files are left out
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
                 target = target, targetGroup = BuildPipeline.GetBuildTargetGroup(target), locationPathName = path, options = BuildOptions.Development
             });
             var s = report.summary;
-            Debug.Log($"SOULBUILD {target} {s.result}: {s.totalErrors} errors, {s.totalWarnings} warnings, {s.totalSize / 1048576} MB, {s.totalTime.TotalSeconds:0} s, {path}");
+            string line = $"{target} {s.result}: {s.totalErrors} errors, {s.totalWarnings} warnings, {s.totalSize / 1048576} MB, {s.totalTime.TotalSeconds:0} s, {path}";
+            // Unity once left all its rendering files out and still said "Succeeded": the game started with a blank screen.
+            int files = report.packedAssets.Sum(p => p.contents.Length);
+            bool blank = files > 0 && !report.packedAssets.Any(p => p.contents.Any(c => c.sourceAssetPath.EndsWith("/CoreBlit.shader")));
+            if (blank) Debug.LogError("SOULBUILD BROKEN (blank screen, build again): " + line);
+            else Debug.Log("SOULBUILD " + line);
         }
     }
 }
