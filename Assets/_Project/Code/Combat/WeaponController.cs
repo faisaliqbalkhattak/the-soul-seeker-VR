@@ -121,7 +121,7 @@ namespace SoulSeeker
                             _trail.startColor = _rig.stats.Boosted ? new Color(0.25f, 0.72f, 1f, 0.9f) : new Color(1f, 1f, 1f, 0.8f);
                             _trail.Clear(); _trail.emitting = true;
                         }
-                        if (CombatFx.Instance != null) CombatFx.Instance.PlayAt(_swingClip, _bladeTip.position, 0.35f, UnityEngine.Random.Range(0.95f, 1.1f));
+                        if (CombatFx.Instance != null) CombatFx.Instance.PlayAt(_swingClip, _bladeTip.position, 0.6f, UnityEngine.Random.Range(0.95f, 1.1f));
                     }
                     break;
                 }

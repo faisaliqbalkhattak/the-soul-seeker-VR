@@ -58,6 +58,7 @@ MonoBehaviour:
   _hurtClip: {fileID: 8300000, guid: 9923e1e3c8f7af14798f7bf669e6f29b, type: 3}
   _clearClip: {fileID: 8300000, guid: cb92eb9f7c6e5f24abf0a5dd791e881d, type: 3}
   _voices: 12
+  _fullVolumeDistance: 2.5
 --- !u!1 &5525032245664150477
 GameObject:
   m_ObjectHideFlags: 0

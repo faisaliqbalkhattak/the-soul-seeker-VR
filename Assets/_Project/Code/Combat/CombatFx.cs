@@ -9,6 +9,8 @@ namespace SoulSeeker
         [SerializeField] private ParticleSystem _sparks;
         [SerializeField] private AudioClip _hitClip, _heavyClip, _shatterClip, _telegraphClip, _parryClip, _wispClip, _blastClip, _hurtClip, _clearClip;
         [SerializeField] private int _voices = 12;
+        [Tooltip("Metres within which a sound is at full volume, so every enemy in reach is heard clearly")]
+        [SerializeField] private float _fullVolumeDistance = 2.5f;
 
         private AudioSource[] _pool;
         private int _next;
@@ -29,7 +31,7 @@ namespace SoulSeeker
                 var go = new GameObject("Voice " + i);
                 go.transform.SetParent(transform);
                 var s = go.AddComponent<AudioSource>();
-                s.playOnAwake = false; s.spatialBlend = 1f; s.minDistance = 1f; s.maxDistance = 25f;
+                s.playOnAwake = false; s.spatialBlend = 1f; s.minDistance = _fullVolumeDistance; s.maxDistance = 25f;
                 _pool[i] = s;
             }
         }

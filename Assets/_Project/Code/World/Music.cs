@@ -6,7 +6,8 @@ namespace SoulSeeker
     public class Music : MonoBehaviour
     {
         [SerializeField] private AudioSource _calm, _fight;
-        [SerializeField] private float _calmVolume = 0.35f, _fightVolume = 0.45f, _fadeIn = 1.5f, _fadeOut = 3f;
+        [Tooltip("At these volumes the music stays 5 to 10 dB below a hit and the attack warning")]
+        [SerializeField] private float _calmVolume = 0.16f, _fightVolume = 0.2f, _fadeIn = 1.5f, _fadeOut = 3f;
 
         private void Start()
         {
