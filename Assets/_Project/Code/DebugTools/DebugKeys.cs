@@ -9,8 +9,10 @@ namespace SoulSeeker
     {
         [SerializeField] private PlayerRig _rig;
         [SerializeField] private PlayerAbilities _abilities;
-        private bool _overlay = true;
+        private bool _overlay;                                  // F9
         private float _fps;
+
+        private void Awake() => useGUILayout = false;
 
         private void Update()
         {

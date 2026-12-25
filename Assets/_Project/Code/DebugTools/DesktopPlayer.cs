@@ -12,6 +12,7 @@ namespace SoulSeeker
     public class DesktopPlayer : MonoBehaviour
     {
         private const float LookSpeed = 0.08f, FieldOfView = 75f;
+        private static readonly Color Background = new Color(0.04f, 0.05f, 0.09f, 0.94f);   // dark enough to read on snow
         private const string Help = "WASD  walk      Mouse  look\nLeft click  strike      Hold and let go  heavy blow\nRight click  parry      Q  cross hands (Soul Blast)\nTab  weapons      M  menu      Esc  free the mouse      H  hide this";
 
         // Hand places relative to the eyes, so they stay in the narrower view of a flat screen.
@@ -95,12 +96,17 @@ namespace SoulSeeker
         private void OnGUI()
         {
             if (!_help || VirtualRig.Scripted || HeadsetRunning()) return;
-            if (_style == null) _style = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleLeft, padding = new RectOffset(14, 14, 8, 8) };
-            _style.fontSize = Mathf.Max(12, Screen.height / 54);
+            if (_style == null)
+            {
+                _style = new GUIStyle { alignment = TextAnchor.MiddleLeft, padding = new RectOffset(16, 16, 10, 10) };
+                _style.normal.textColor = Color.white;
+            }
+            _style.fontSize = Mathf.Max(14, Screen.height / 45);
             var content = new GUIContent(_active ? Help : "No headset found.\nClick here to play with mouse and keyboard.");
             Vector2 size = _style.CalcSize(content);
             var place = _active ? new Rect(Screen.width - size.x - 10f, Screen.height - size.y - 10f, size.x, size.y) : new Rect((Screen.width - size.x) / 2f, Screen.height * 0.8f, size.x, size.y);
-            GUI.Box(place, content, _style);
+            GUI.DrawTexture(place, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Background, 0f, 0f);
+            GUI.Label(place, content, _style);
         }
     }
 }
