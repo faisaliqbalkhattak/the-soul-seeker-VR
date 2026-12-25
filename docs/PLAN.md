@@ -16,7 +16,7 @@ This file replaces the schedule in the old `DEV_PLAN.md`. The design and its num
 | Test builds | **Soul Seeker > Build**, written to `D:\Unity\VR Project\Builds` |
 | What is really verified | `docs/PROGRESS.md` |
 | Old docs | `D:\Unity\VR Project\soul-seeker\docs\` |
-| Headset | Unknown. Everything uses generic OpenXR, so it is not needed until task 5.1 |
+| Headset | Standalone (Android build). The exact model is not known yet, so everything stays generic OpenXR |
 
 **Prefabs and generated scenes are built by code.** Change `Code/Editor/SoulSeekerBuilder*.cs` and rebuild, or the next build overwrites hand edits. Numbers live in `Data/*.asset`; the builder resets those too, so change the builder when a number is final.
 
