@@ -40,7 +40,7 @@ namespace SoulSeeker
             float vignette = _rig.GetComponent<ScreenFader>().Vignette;
             _v.left.stick = Vector2.zero; yield return Wait(0.2f);
             float walked = Vector3.Distance(from, _rig.transform.position);
-            Check("left stick walks at 2 m/s", walked > 1.7f && walked < 2.4f, $"{walked:0.00} m in 1 s");
+            Check("left stick runs at 4 m/s", walked > 3.4f && walked < 4.6f, $"{walked:0.00} m in 1 s");
             Check("the view narrows while walking", vignette > 0.3f, $"{vignette:0.00}");
             float turned = 0f; yield return Turn(0.1f, r => turned = r);
             Check("right stick turns in steps of 45 degrees", Mathf.Abs(turned - 45f) < 2f, $"{turned:0}");
@@ -65,19 +65,25 @@ namespace SoulSeeker
             Check("holding the trigger gives the heavy attack", _rig.weapon.CurrentMoveName == _rig.weapon.Data.heavy.name, _rig.weapon.CurrentMoveName);
             yield return Wait(1f);
 
-            int blasts = 0; var abilities = _rig.GetComponent<PlayerAbilities>(); abilities.Blasted += () => blasts++;
-            _rig.stats.AddSoul(100f);
-            _v.left.grip = _v.right.grip = _v.left.trigger = _v.right.trigger = true; yield return new WaitForSeconds(0.6f); _v.ReleaseAll();
-            Check("both grips and triggers release the Soul Blast", blasts == 1, $"{blasts} blast, soul {_rig.stats.Soul:0}");
-            yield return new WaitForSeconds(3.2f);
-            _v.left.position = new Vector3(0.07f, 1.25f, 0.3f); _v.right.position = new Vector3(-0.07f, 1.3f, 0.34f); yield return new WaitForSeconds(0.6f); _v.ReleaseAll();
-            Check("crossed hands without enough soul do nothing", blasts == 1, $"soul {_rig.stats.Soul:0}");
-            _rig.stats.AddSoul(100f); yield return Wait(0.3f);
-            _v.left.position = new Vector3(0.07f, 1.25f, 0.3f); _v.right.position = new Vector3(-0.07f, 1.3f, 0.34f); yield return new WaitForSeconds(0.6f); _v.ReleaseAll();
-            Check("crossed hands release the Soul Blast", blasts == 2, $"{blasts} in all");
+            int blasts = 0; _rig.blast.Blasted += () => blasts++;
+            _v.left.grip = _v.right.grip = _v.left.trigger = _v.right.trigger = true; yield return Wait(4.2f); _v.ReleaseAll(); yield return Wait(2.6f);
+            Check("both grips and triggers release the Soul Blast", blasts == 1, $"{blasts} blast");
+            Check("it takes all health and starts the timer", _rig.stats.Health == 0f && _rig.stats.Exhausted && !_rig.stats.IsDead, $"{_rig.stats.TimeLeft:0.0} s left");
+            Cross(); yield return Wait(1.5f); bool started = _rig.blast.Busy; _v.ReleaseAll(); yield return Wait(0.3f);
+            Check("no second blast while dying", !started && blasts == 1);
+            _rig.stats.GodMode = false; yield return new WaitForSeconds(3f); float left = _rig.stats.TimeLeft;
+            _rig.stats.RenewTime(); Check("a wisp gives the time back", left < 7.5f && _rig.stats.TimeLeft > 9.9f, $"{left:0.0} to {_rig.stats.TimeLeft:0.0} s");
+            _rig.stats.GodMode = true; _rig.stats.Recover(); Check("a part of the soul restores all health", _rig.stats.Health == _rig.stats.MaxHealth && !_rig.stats.Exhausted);
+            Cross(); yield return Wait(4f); bool aiming = _rig.blast.Current == SoulBlast.Stage.Aim; float slow = Time.timeScale; _v.ReleaseAll(); yield return Wait(2.6f);
+            Check("crossed hands aim in slow motion, then release it", aiming && slow < 0.3f && blasts == 2, $"speed {slow:0.00}, {blasts} in all");
+            _rig.stats.GodMode = false; bool alive = false;        // a wisp may still renew the time by itself
+            for (float t = 0f; t < 45f && !_rig.stats.IsDead; t += Time.deltaTime) { alive = _rig.stats.TimeLeft < 0.5f; yield return null; }
+            Check("the timer ends in death", alive && _rig.stats.IsDead);
 
             Debug.Log($"CHECK finished: {_passed} ok, {_failed} failed");
         }
+
+        private void Cross() { _v.left.position = new Vector3(0.07f, 1.25f, 0.3f); _v.right.position = new Vector3(-0.07f, 1.3f, 0.34f); }
 
         private IEnumerator Turn(float seconds, System.Action<float> result)
         {

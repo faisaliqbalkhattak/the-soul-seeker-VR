@@ -29,9 +29,15 @@ namespace SoulSeeker
 
             // Slide along the edge if one axis is still free, otherwise stay.
             Vector3 along = Slide(new Vector3(step.x, 0f, 0f)) ?? Slide(new Vector3(0f, 0f, step.z)) ?? Vector3.zero;
-            Vector3 back = _safe + along - feet; back.y = 0f;
-            if (_body != null && _body.enabled) _body.Move(back); else transform.position += back;
-            _safe += along;
+            // Straight back to the last safe spot: after a fast step the body may already hang beside the island,
+            // whose side would stop an ordinary move.
+            if (_body != null) _body.enabled = false;
+            transform.position += _safe - feet;
+            if (_body == null) return;
+            _body.enabled = true;
+            if (along == Vector3.zero) return;
+            _body.Move(along);
+            if (HasFloor(_rig.FeetPosition)) _safe = _rig.FeetPosition;
         }
 
         private Vector3? Slide(Vector3 step)

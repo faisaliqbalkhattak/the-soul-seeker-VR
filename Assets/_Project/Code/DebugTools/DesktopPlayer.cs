@@ -13,15 +13,18 @@ namespace SoulSeeker
     {
         private const float LookSpeed = 0.08f, FieldOfView = 75f;
         private static readonly Color Background = new Color(0.04f, 0.05f, 0.09f, 0.94f);   // dark enough to read on snow
-        private const string Help = "WASD  walk      Mouse  look\nLeft click  strike      Hold and let go  heavy blow\nRight click  parry      Q  cross hands (Soul Blast)\nTab  weapons      M  menu      Esc  free the mouse      H  hide this";
+        private const string Help = "WASD  run      Mouse  look\nLeft click  strike      Hold and let go  heavy blow\nHold right click  block, then left click  counter\nHold Q, let go  Soul Blast (costs all health)\nTab  weapons      M  menu      Esc  free the mouse      H  hide this";
 
         // Hand places relative to the eyes, so they stay in the narrower view of a flat screen.
         private static readonly Vector3 LeftPlace = new Vector3(-0.27f, -0.21f, 0.5f), RightPlace = new Vector3(0.21f, -0.27f, 0.44f);
         private static readonly Vector3 LeftCrossed = new Vector3(0.07f, -0.24f, 0.4f), RightCrossed = new Vector3(-0.07f, -0.19f, 0.44f);
+        private static readonly Vector3 LeftGuard = new Vector3(-0.25f, -0.16f, 0.5f), RightGuard = new Vector3(0.25f, -0.2f, 0.46f);
+        private const float HandSpeed = 12f;
 
         private readonly List<XRDisplaySubsystem> _displays = new List<XRDisplaySubsystem>();
         private VirtualRig _v;
         private bool _active, _armed, _help = true;
+        private Vector3 _leftAt = LeftPlace, _rightAt = RightPlace;
         private GUIStyle _style;
 
         public bool Active => _active;
@@ -82,12 +85,16 @@ namespace SoulSeeker
 
             bool crossed = keys.qKey.isPressed;
             var tilt = Quaternion.Euler(_v.pitch, 0f, 0f); var eyes = Vector3.up * _v.headHeight;
-            _v.left.position = eyes + tilt * (crossed ? LeftCrossed : LeftPlace);
-            _v.right.position = eyes + tilt * (crossed ? RightCrossed : RightPlace);
+            bool guard = !crossed && rig.abilities.Guarding;
+            float k = 1f - Mathf.Exp(-HandSpeed * Time.unscaledDeltaTime);
+            _leftAt = Vector3.Lerp(_leftAt, crossed ? LeftCrossed : guard ? LeftGuard : LeftPlace, k);
+            _rightAt = Vector3.Lerp(_rightAt, crossed ? RightCrossed : guard ? RightGuard : RightPlace, k);
+            _v.left.position = eyes + tilt * _leftAt;
+            _v.right.position = eyes + tilt * _rightAt;
             _v.left.rotation = _v.right.rotation = tilt;
             if (rig.pointer.Panel == null) return;
             // With a panel open the right hand points at the middle of the view, like a cursor.
-            Vector3 aim = tilt * Vector3.forward * 1.5f - tilt * RightPlace;
+            Vector3 aim = tilt * Vector3.forward * 1.5f - tilt * _rightAt;
             _v.right.rotation = Quaternion.LookRotation(aim);
         }
 

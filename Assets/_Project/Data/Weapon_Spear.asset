@@ -52,11 +52,26 @@ MonoBehaviour:
     readyEuler: {x: 0, y: 75, z: 0}
     endPosition: {x: 0, y: 0, z: 0}
     endEuler: {x: 0, y: -75, z: 0}
+  counter:
+    name: Rising thrust
+    damage: 50
+    windUp: 0.1
+    active: 0.22
+    recovery: 0.3
+    kind: 3
+    knockback: 3.5
+    stagger: 0
+    readyPosition: {x: 0.02, y: -0.25, z: -0.4}
+    readyEuler: {x: 48, y: 6, z: 0}
+    endPosition: {x: 0, y: 0.1, z: 0.45}
+    endEuler: {x: -24, y: 0, z: 0}
+  counterDistance: 1.9
   comboReset: 0.8
   heavyHoldTime: 0.5
   restPosition: {x: 0, y: 0, z: 0}
   restEuler: {x: -20, y: 0, z: 0}
-  guardPosition: {x: 0.05, y: 0.05, z: 0.05}
-  guardEuler: {x: -22, y: -78, z: 0}
+  guardPosition: {x: 0, y: 0.1, z: 0.1}
+  guardEuler: {x: -8, y: -84, z: 0}
+  guardSupport: 0.52
   loweredEuler: {x: 0, y: -80, z: 0}
   requiredPlayerLevel: 2

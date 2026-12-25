@@ -3,115 +3,103 @@ using UnityEngine;
 
 namespace SoulSeeker
 {
-    /// Parry (only while boosted) and Soul Blast (cross both controllers, or hold both grips and triggers).
+    /// Block with the weapon across the body (right grip). Attacking soon after a block closes the distance
+    /// and answers with one heavy blow from below, in slow motion.
     public class PlayerAbilities : MonoBehaviour
     {
         [SerializeField] private PlayerRig _rig;
-        [SerializeField] private Transform _blastRing;
-        [SerializeField] private float _parryRange = 3.2f;
+        [SerializeField] private PlayerLeap _leap;
+        [SerializeField] private CharacterController _body;
 
-        private readonly Collider[] _found = new Collider[32];
-        private float _guard, _pose, _parryCooldown, _blastCooldown, _hold, _ring = -1f;
-        private bool _firedThisHold;
+        private HuskController _target;
+        private float _guard, _guardAge, _cooldown, _window, _counterAge, _sinceStruck;
 
-        public event Action Parried;
-        public event Action ParryRefused;
-        public event Action Blasted;
+        public event Action Parried;        // an attack was blocked
+        public event Action Countered;
         public bool Guarding => _guard > 0f;
-        public float BlastCharge => Mathf.Clamp01(_hold / _rig.stats.Tuning.blastHoldTime);
+        public bool Countering { get; private set; }
+        public bool CounterReady => _window > 0f && InReach(_target);
+
+        private bool InReach(HuskController husk)
+        {
+            if (husk == null || !husk.IsAlive) return false;
+            Vector3 to = husk.transform.position - _rig.FeetPosition;
+            return Mathf.Abs(to.y) < 1.5f && Flat(to).magnitude < _rig.stats.Tuning.counterReach;
+        }
+
+        private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
 
         private void Update()
         {
+            if (Countering) { UpdateCounter(_rig.time.RealDelta); return; }
             float dt = Time.deltaTime;
-            _parryCooldown -= dt; _blastCooldown -= dt;
-            if (_rig.weapon.Blocked) { _hold = 0f; UpdateRing(dt); return; }   // a panel is open
-            if (_rig.input.Parry.WasPressedThisFrame()) TryParry();
-            if (_guard > 0f) { _guard -= dt; CheckParry(); }
-            if (_pose > 0f) _pose -= dt;
-            _rig.weapon.GuardPose = _pose > 0f;
-            UpdateGesture(dt);
-            UpdateRing(dt);
-        }
-
-        public void TryParry()
-        {
-            if (_parryCooldown > 0f || BothHandsGripping()) return;
-            if (!_rig.stats.Boosted) { _rig.Pulse(true, 0.1f, 0.03f); ParryRefused?.Invoke(); return; }
-            _guard = _pose = _rig.stats.Tuning.parryGuardTime;
-            _parryCooldown = _rig.stats.Tuning.parryCooldown;
-        }
-
-        private void CheckParry()
-        {
-            int n = Physics.OverlapSphereNonAlloc(_rig.FeetPosition + Vector3.up, _parryRange, _found, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++)
+            _cooldown -= dt; _window -= dt;
+            if (_rig.weapon.Blocked || _rig.blast.Busy || _leap.Leaping || _rig.stats.IsDead) { EndGuard(); return; }
+            if (CounterReady && _rig.input.Attack.WasPressedThisFrame()) { BeginCounter(); return; }
+            if (_rig.input.Parry.WasPressedThisFrame()) TryGuard();
+            if (Guarding)
             {
-                var husk = _found[i].GetComponentInParent<HuskController>();
-                if (husk == null || !husk.CanBeParried) continue;
-                husk.Parried();
-                _guard = 0f; _pose = 0.3f;
-                _rig.stats.AddSoul(_rig.stats.Tuning.soulPerParry);
-                _rig.PulseBoth(0.7f, 0.15f);
-                if (CombatFx.Instance != null) CombatFx.Instance.Parry(_rig.rightHand.position + _rig.rightHand.forward * 0.4f);
-                Parried?.Invoke();
-                return;
+                _guard -= dt; _guardAge += dt;
+                bool letGo = !_rig.input.Parry.IsPressed() && _guardAge > _rig.stats.Tuning.guardMinimum;
+                bool struck = _rig.weapon.CurrentPhase != WeaponController.Phase.Idle;
+                if (letGo || struck || !Guarding) EndGuard();
             }
+            _rig.weapon.GuardPose = Guarding;
         }
 
-        private bool BothHandsGripping() => _rig.input.LeftGrip.IsPressed() && _rig.input.Parry.IsPressed();
-
-        private bool HandsCrossed()
+        public void TryGuard()
         {
-            Vector3 left = _rig.head.InverseTransformPoint(_rig.leftHand.position);
-            Vector3 right = _rig.head.InverseTransformPoint(_rig.rightHand.position);
-            return left.x > right.x + 0.05f && Vector3.Distance(left, right) < 0.30f
-                && left.z > 0.1f && right.z > 0.1f && left.y < 0f && right.y < 0f;
+            if (Guarding || _cooldown > 0f || _rig.input.LeftGrip.IsPressed()) return;     // both grips belong to the Soul Blast
+            _rig.weapon.Interrupt();
+            _guard = _rig.stats.Tuning.guardTime; _guardAge = 0f;
+            _rig.Pulse(true, 0.2f, 0.05f);
         }
 
-        private void UpdateGesture(float dt)
+        private void EndGuard()
         {
-            bool fallback = BothHandsGripping() && _rig.input.Attack.IsPressed() && _rig.input.LeftTrigger.IsPressed();
-            if (!HandsCrossed() && !fallback) { _hold = 0f; _firedThisHold = false; return; }
-            if (_firedThisHold || _blastCooldown > 0f) return;
-            _hold += dt;
-            _rig.PulseBoth(0.5f * BlastCharge, 0.05f);
-            if (_hold < _rig.stats.Tuning.blastHoldTime) return;
-            _firedThisHold = true; _hold = 0f;
-            FireBlast(false);
+            if (Guarding || _guardAge > 0f) _cooldown = _rig.stats.Tuning.guardCooldown;
+            _guard = _guardAge = 0f;
+            _rig.weapon.GuardPose = false;
         }
 
-        public void FireBlast(bool free)
+        /// Called by an enemy whose blade is about to land. True = the player blocked it.
+        public bool TryBlock(HuskController attacker)
+        {
+            if (!Guarding) return false;
+            Vector3 to = Flat(attacker.transform.position - _rig.FeetPosition);
+            if (Vector3.Angle(Flat(_rig.head.forward), to) > _rig.stats.Tuning.guardAngle) return false;
+            attacker.Blocked(to.normalized, _rig.stats.Tuning.blockKnockback);
+            _target = attacker; _window = _rig.stats.Tuning.counterWindow;
+            _rig.PulseBoth(0.7f, 0.15f);
+            if (CombatFx.Instance != null) CombatFx.Instance.Parry(_rig.weapon.Middle);
+            Parried?.Invoke();
+            return true;
+        }
+
+        private void BeginCounter()
+        {
+            EndGuard(); _cooldown = 0f; _window = 0f;
+            Countering = true; _counterAge = 0f; _sinceStruck = -1f;
+            _rig.stats.Invulnerable = true;
+            _rig.time.Slow = _rig.stats.Tuning.counterSlow;
+            _rig.weapon.Counter(_target);
+        }
+
+        private void UpdateCounter(float real)
         {
             var t = _rig.stats.Tuning;
-            if (!free && !_rig.stats.TrySpendSoul(t.blastCost)) { _rig.PulseBoth(0.1f, 0.05f); return; }
-            _blastCooldown = t.blastCooldown;
-            Blasted?.Invoke();
-            float radius = _rig.stats.Current.blastRadius;
-            Vector3 centre = _rig.FeetPosition;
-            int n = Physics.OverlapSphereNonAlloc(centre + Vector3.up, radius, _found, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++)
+            _counterAge += real;
+            if (_target != null && _target.IsAlive && !_rig.weapon.CounterStruck)
             {
-                var husk = _found[i].GetComponentInParent<HuskController>();
-                if (husk == null || !husk.IsAlive) continue;
-                Vector3 away = husk.transform.position - centre; away.y = 0f;
-                husk.TakeDamage(new DamageInfo
-                {
-                    amount = t.blastDamage * _rig.stats.Current.damageMultiplier, ignoreArmour = true, kind = HitKind.Blast,
-                    knockback = t.blastKnockback, direction = away.normalized, point = husk.transform.position + Vector3.up
-                });
+                Vector3 to = Flat(_target.transform.position - _rig.FeetPosition);
+                float gap = to.magnitude - _rig.weapon.Data.counterDistance;
+                if (gap > 0.01f && _body.enabled) _body.Move(to.normalized * Mathf.Min(gap, t.counterDashSpeed * real));
             }
-            _rig.PulseBoth(1f, 0.3f);
-            if (CombatFx.Instance != null) CombatFx.Instance.Blast(centre + Vector3.up);
-            if (_blastRing != null) { _ring = 0f; _blastRing.position = centre + Vector3.up * 0.4f; _blastRing.gameObject.SetActive(true); }
-        }
-
-        private void UpdateRing(float dt)
-        {
-            if (_ring < 0f || _blastRing == null) return;
-            _ring += dt / 0.4f;
-            float r = _rig.stats.Current.blastRadius * Mathf.Clamp01(_ring);
-            _blastRing.localScale = new Vector3(r, 1f, r);
-            if (_ring >= 1f) { _ring = -1f; _blastRing.gameObject.SetActive(false); }
+            if (_rig.weapon.CounterStruck && _sinceStruck < 0f) { _sinceStruck = 0f; Countered?.Invoke(); }
+            if (_sinceStruck >= 0f) _sinceStruck += real;
+            if (_sinceStruck < t.counterAfterglow && _counterAge < 2.5f) return;
+            Countering = false;
+            _rig.stats.Invulnerable = false; _rig.time.Slow = 1f; _rig.weapon.EndCounter();
         }
     }
 }

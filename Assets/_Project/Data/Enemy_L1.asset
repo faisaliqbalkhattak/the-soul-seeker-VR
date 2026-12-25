@@ -21,6 +21,7 @@ MonoBehaviour:
   scale: 1
   parryWindow: 0.5
   isBoss: 0
+  survivesBlast: 0
   dyingTime: 2
   noticeRange: 12
   circleDistance: 3
@@ -31,5 +32,7 @@ MonoBehaviour:
   recoverTime: 0.6
   staggerTime: 1.5
   flinchTime: 0.3
+  consumeTime: 0.3
+  braceTime: 0.7
   bodyColour: {r: 0.878, g: 0.149, b: 0.11, a: 1}
   armourColour: {r: 0.478, g: 0.078, b: 0.063, a: 1}

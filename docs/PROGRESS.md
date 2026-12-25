@@ -1,10 +1,25 @@
 # Progress
 
-**Read this, then `PLAN.md`.** Last session: Fri 25 Dec 2026, from 02:35. The game can be played from the start menu to the ending, three days ahead of the plan. Next: a person has to play it (task 1.7), then the headset.
+**Read this, then `PLAN.md`.** Last session: Fri 25 Dec 2026, evening. The game now runs in the team's Unity version, **6000.3.21f1**, and has the changes Abdul Hadi asked for after playing it.
+
+## Changes after the first play test (these replace the older rules in GAME_DESIGN.md)
+
+| What | Now |
+|---|---|
+| Soul energy (mana) | Gone |
+| Running | 4 m/s instead of 2, with footsteps |
+| Block (right grip, right click) | Weapon across the body, left hand supports it, up to 2 seconds, no boost needed. A blocked enemy is thrown back 2 m |
+| Counter | Attack within 2 seconds after a block (the blade is golden): dash in, one heavy blow from below in slow motion, enemy thrown back. Katana and spear |
+| Soul Blast (cross hands, hold Q) | 1 s hands crossed, a heartbeat, 2 s of soul pieces circling, then slow motion and a sphere that shows the reach. Letting go releases it. Letting go early costs nothing |
+| Its price | All health. 10 seconds to live, red blinking edges, countdown |
+| Staying alive | A wisp resets the 10 seconds. A soul fragment (end of a level) gives full health. An enemy's hit costs 2 seconds. The island sends wisps while the player is dying |
+| Strong enemies (level 3 and up, boss) | Block the blast, lose half of their full health but never die from it, and are thrown out of its reach |
+
+Numbers: `PlayerTuning`, `WeaponData` and `EnemyData`, set in the builder. Tests: `MoveChecks` in the combat gym (24 of 24), `RigChecks` (18 of 18), `DesktopChecks` (16 of 16).
 
 ![The game, from the start menu to the ending](screenshots/overview.jpg)
 
-**Teammates:** the work is on the branch `abdulhadi/gameplay` and needs Unity 6000.6.2f1. The first time you open it, Unity takes a while to build its `Library` folder.
+**Teammates:** the work is on the branch `abdulhadi/gameplay-6000.3` and opens in Unity 6000.3.21f1. The first time you open it, Unity takes a while to build its `Library` folder.
 
 ## How to try it
 
@@ -13,17 +28,17 @@
 
 | Key | Does |
 |---|---|
-| WASD, mouse | Walk, look |
+| WASD, mouse | Run, look |
 | Left click | Strike. Three quick clicks make a combo |
 | Hold left, let go | Heavy blow |
-| Right click | Parry, only while boosted by a wisp |
-| Q | Cross hands: Soul Blast, needs 60 soul |
+| Hold right click | Block. Then left click: counter |
+| Hold Q, let go | Soul Blast, costs all health |
 | Tab, M | Weapons (out of combat), menu |
 | Esc, H | Free the mouse, hide the help |
 
 3. Tests, in the menu **Soul Seeker > Test**: a bot that plays the level, and checks of all controls. Their log lines start with `BOT` and `CHECK`.
 
-## Verified in the editor (Play Mode, virtual headset, mouse and keyboard)
+## Verified before these changes, in Unity 6000.6 (Play Mode, virtual headset, mouse and keyboard)
 
 | What | Result |
 |---|---|
@@ -49,7 +64,7 @@
 | Newest full run | Level 1 and Level 2 lost nothing, the boss took 84 of 160 |
 
 - Enemies used to creep forward and reach 45 cm further at the last moment, so stepping back did not help. Both are now in `EnemyData` (`windUpStep`, `strikeSlack`) and much smaller.
-- **Open question for Abdul Hadi:** after a death the design restarts a level with the health it was entered with, so a weak player can get stuck at the boss. If we change it: `fullHealthAfterDeath` in `ProgressData`, set in the builder.
+- Every fragment now gives full health, so a level always starts with full health.
 
 ## Not verified yet
 
@@ -57,7 +72,6 @@
 - Mouse and keyboard inside the built game. They pass in the editor, but the automatic test could not get the game window in front
 - An Android build has never been made. The settings for it are ready (menu **Soul Seeker > Build**)
 - Draw calls: up to 385 in the editor with PC quality and shadows. Shadows are about half of that, and a standalone headset runs without them
-- Opening the work in Unity 6000.3
 - **Needs headset:** comfort, haptic strength, reach, frame rate, the crossed-hands gesture with real tracking, text size
 
 ## Worth knowing

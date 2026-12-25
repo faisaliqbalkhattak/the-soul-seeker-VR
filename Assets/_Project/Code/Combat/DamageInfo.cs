@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SoulSeeker
 {
-    public enum HitKind { Light, Heavy, Blast }
+    public enum HitKind { Light, Heavy, Blast, Counter }
 
     public struct DamageInfo
     {

@@ -11,6 +11,7 @@ namespace SoulSeeker
         public bool walkEdges;                             // instead of playing, try to walk off the island in every direction
         public string stopAt = "";                          // a button text to wait at, for screenshots
         public float parryReaction = 0.18f, swingEvery = 0.4f;   // seconds; larger numbers play like a slower person
+        public float blastBelow = 0.35f;                    // uses the Soul Blast under this share of health
         public float speed = 1f;                            // 2 = everything twice as fast, to save time
         public int rounds;                                  // repeat the last island of this level this many times
         public float startHealth;                           // above 0: health at the start of each round
@@ -51,17 +52,19 @@ namespace SoulSeeker
         private void OnLog(string text, string stack, LogType type) { if (type != LogType.Log) _warnings++; }
 
         private void Log(string text) =>
-            Debug.Log($"BOT {SceneManager.GetActiveScene().name} {Time.timeSinceLevelLoad:0.0}s hp {_rig.stats.Health:0} soul {_rig.stats.Soul:0}: {text}");
+            Debug.Log($"BOT {SceneManager.GetActiveScene().name} {Time.timeSinceLevelLoad:0.0}s hp {_rig.stats.Health:0} {(_rig.stats.Exhausted ? $"dying {_rig.stats.TimeLeft:0.0}" : "")}: {text}");
 
         private void Meet(PlayerRig rig)
         {
             _rig = rig; _last = null; _reportedClear = _askedSpear = false; _seenPanel = null;
             _leap = rig.GetComponent<PlayerLeap>();
             _fragment = FindAnyObjectByType<Fragment>();
-            _pads = FindObjectsByType<LeapPad>(FindObjectsInactive.Exclude);
+            _pads = FindObjectsByType<LeapPad>(FindObjectsSortMode.None);
             var abilities = rig.GetComponent<PlayerAbilities>();
-            abilities.Parried += () => Log("parried");
-            abilities.Blasted += () => Log("soul blast");
+            abilities.Parried += () => Log("blocked");
+            abilities.Countered += () => Log("countered");
+            rig.blast.Blasted += () => Log("soul blast");
+            rig.stats.TimeRenewed += () => Log("time renewed by a wisp");
             rig.stats.BoostStarted += () => Log("took a wisp");
             rig.stats.Hurt += a => { _lost += a; Log($"hurt by {a:0.0}"); };
             rig.stats.Died += () => Log($"DIED, round {_round}");
@@ -83,7 +86,7 @@ namespace SoulSeeker
             if (rig == null) return;
             if (rig != _rig) Meet(rig);
             _v.ReleaseAll();
-            if (Time.timeScale == 1f) Time.timeScale = speed;       // panels set it back to 1 or 0
+            rig.time.TestSpeed = speed;
             _drawCalls = Mathf.Max(_drawCalls, UnityEditor.UnityStats.drawCalls); _triangles = Mathf.Max(_triangles, UnityEditor.UnityStats.triangles);
             if (rig.stats.IsDead || _leap.Leaping || UsePanels()) return;
             Vector3 feet = rig.FeetPosition;
@@ -102,9 +105,10 @@ namespace SoulSeeker
                 var body = e.GetComponentInChildren<Animator>();
                 _closest = Mathf.Min(_closest, (body.GetBoneTransform(HumanBodyBones.Head).position - rig.head.position).magnitude);
             }
-            var wisp = rig.stats.Boosted ? null : here.NearestWisp(feet, 9f);
+            var wisp = rig.stats.Exhausted ? here.NearestWisp(feet, 30f) : rig.stats.Boosted ? null : here.NearestWisp(feet, 9f);
 
             if (foe != null && fight) { if (wisp != null) Walk(wisp.transform.position, 0.1f, foe.transform.position); else Fight(foe, near, close); return; }
+            if (rig.stats.Exhausted && rig.stats.TimeLeft < 6f && wisp != null) { Walk(wisp.transform.position, 0.1f, wisp.transform.position); return; }
             if (!here.IsCleared) return;
             if (!_reportedClear) { _reportedClear = true; Log($"cleared {here.name}, {_warnings} warnings or errors so far, in {Time.timeSinceLevelLoad - _entered:0} s, health lost {_lost:0}, weapon hits so far: {_hits[0]} light, {_hits[1]} heavy, closest enemy head {_closest:0.00} m, at most {_drawCalls} draw calls and {_triangles / 1000}k triangles"); }
             if (rounds > 0 && _fragment != null && here.Contains(_fragment.transform.position))
@@ -172,15 +176,15 @@ namespace SoulSeeker
             Walk(at, reach, at);
             if (distance < reach - 0.35f) _v.left.stick = new Vector2(0f, -1f);
 
-            _cross -= Time.deltaTime;
-            if (blast && _cross < -1f && close >= 2 && _rig.stats.Soul >= _rig.stats.Tuning.blastCost) _cross = 0.5f;
-            if (_cross > 0f)
+            bool lastResort = blast && close >= 2 && _rig.stats.Health < _rig.stats.MaxHealth * blastBelow && !_rig.stats.Exhausted;
+            if (_rig.blast.Current == SoulBlast.Stage.Aim) _cross += Time.unscaledDeltaTime; else _cross = 0f;
+            if (_rig.blast.Current != SoulBlast.Stage.Burst && (lastResort || _rig.blast.Busy) && _cross < 1f)
             {
                 _v.left.position = new Vector3(0.07f, 1.25f, 0.3f); _v.right.position = new Vector3(-0.07f, 1.3f, 0.34f);
                 return;
             }
 
-            if (dodge && !_rig.stats.Boosted)
+            if (dodge && !parry)
             {
                 Vector3 away = Vector3.zero;
                 foreach (var e in _last.Enemies) if (e != null && e.CanBeParried && e.TimeInState > parryReaction) away += Flat(_rig.FeetPosition - e.transform.position).normalized;
@@ -193,7 +197,8 @@ namespace SoulSeeker
             }
 
             _seenTelegraph = foe.CanBeParried ? _seenTelegraph + Time.deltaTime : 0f;
-            if (parry && _rig.stats.Boosted && _seenTelegraph > parryReaction) { _v.right.grip = true; return; }
+            if (parry && !_rig.abilities.CounterReady && (_seenTelegraph > parryReaction || _rig.abilities.Guarding)) { _v.right.grip = true; return; }
+            if (_rig.abilities.CounterReady) { _v.right.trigger = Time.frameCount % 12 < 4; return; }
 
             _swing += Time.deltaTime;
             if (_swing > swingEvery) _swing = 0f;

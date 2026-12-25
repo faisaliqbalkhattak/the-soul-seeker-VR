@@ -254,15 +254,17 @@ namespace SoulSeeker.EditorTools
             Thought("Find the pieces. Take it all back.", TutorialCards.Cue.Start),
             Thought("They do not know me. Good.\nI will not have to hesitate.", TutorialCards.Cue.EnemyNear),
             Thought("That light is mine. A scrap of my own soul.\nIf they reach it first, it will serve them.", TutorialCards.Cue.WispNear),
-            Thought("I remember this. Strength.\nNow I can turn their blades aside.", TutorialCards.Cue.BoostTaken),
+            Thought("I remember this. Strength.", TutorialCards.Cue.BoostTaken),
             Thought("Courage. I had forgotten the weight of it.", TutorialCards.Cue.FragmentTaken),
-            Card("Left stick to walk\nRight stick to turn", TutorialCards.Cue.Start, TutorialCards.Cue.Walked),
+            Card("Your soul is spent\nTouch a wisp to live ten more seconds", TutorialCards.Cue.Exhausted, TutorialCards.Cue.Renewed),
+            Card("Left stick to run\nRight stick to turn", TutorialCards.Cue.Start, TutorialCards.Cue.Walked),
             Card("Tap the right trigger to strike\nThree quick taps make a combo", TutorialCards.Cue.EnemyNear, TutorialCards.Cue.HitsLanded),
             Card("Hold the trigger, then let go\nfor a heavy blow", TutorialCards.Cue.EnemyNear, TutorialCards.Cue.HeavyLanded),
             Card("The way is open\nStand on the glowing ring", TutorialCards.Cue.WayOpen, TutorialCards.Cue.Leapt),
             Card("A lost soul!\nTouch it before the Husk does", TutorialCards.Cue.WispNear, TutorialCards.Cue.BoostTaken),
-            Card("Squeeze the right grip to parry\nwhen the Husk flashes white", TutorialCards.Cue.Boosted, TutorialCards.Cue.Parried),
-            Card("Your soul is strong\nCross your hands to release it", TutorialCards.Cue.SoulReady, TutorialCards.Cue.Blasted, TutorialCards.Cue.Leapt),
+            Card("Squeeze the right grip to block\nwhen the Husk flashes white", TutorialCards.Cue.EnemyNear, TutorialCards.Cue.Parried, TutorialCards.Cue.HeavyLanded),
+            Card("Blocked! While the blade is golden\nstrike at once to counter", TutorialCards.Cue.EnemyNear, TutorialCards.Cue.Countered, TutorialCards.Cue.Parried),
+            Card("Last resort: cross your hands, hold,\nthen let go. It costs all your health", TutorialCards.Cue.SoulReady, TutorialCards.Cue.Blasted, TutorialCards.Cue.Leapt),
             Card("The cage is broken\nTouch the Fragment of Heart", TutorialCards.Cue.FragmentFree, TutorialCards.Cue.FragmentTaken)
         };
 

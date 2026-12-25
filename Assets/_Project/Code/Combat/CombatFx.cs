@@ -71,6 +71,12 @@ namespace SoulSeeker
             PlayAt(_parryClip, point);
         }
 
+        /// Light that leaves the king's body as the Soul Blast begins.
+        public void SoulLight(Vector3 point) => Burst(_sparks, point, Vector3.up, new Color(0.45f, 0.85f, 1f), 60, 7f, 0.1f);
+
+        /// An enemy dissolving in the blast.
+        public void Consumed(Vector3 centre, Vector3 direction, float height) => Shatter(centre, direction, new Color(0.35f, 0.78f, 1f), height);
+
         private static void Burst(ParticleSystem system, Vector3 point, Vector3 direction, Color colour, int count, float speed, float spread)
         {
             if (system == null) return;

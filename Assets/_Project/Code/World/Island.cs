@@ -19,7 +19,7 @@ namespace SoulSeeker
         [SerializeField] private float _spawnDelay;
         [Tooltip("Sends one wisp after the first kill, to teach boosting")]
         [SerializeField] private bool _wispOnFirstKill;
-        [Tooltip("Attacks are telegraphed for twice as long until the player has parried once")]
+        [Tooltip("Attacks are telegraphed for twice as long until the player has blocked once")]
         [SerializeField] private bool _teachParry;
 
         private static readonly List<Island> Active = new List<Island>();
@@ -28,7 +28,7 @@ namespace SoulSeeker
         private readonly List<HuskController> _enemies = new List<HuskController>();
         private readonly List<SoulWisp> _wisps = new List<SoulWisp>();
         private readonly HashSet<HuskController> _tokens = new HashSet<HuskController>();
-        private float _wispTimer, _age;
+        private float _wispTimer, _age, _mercy;
         private bool _spawned, _sentFirstWisp, _parryLearned;
 
         public IReadOnlyList<HuskController> Enemies => _enemies;
@@ -43,7 +43,7 @@ namespace SoulSeeker
 
         public bool HasBoss { get { for (int i = 0; i < _enemies.Count; i++) if (_enemies[i] != null && _enemies[i].Data.isBoss) return true; return false; } }
         public bool HasWisp => _wisps.Count > 0;
-        public bool SlowTelegraphs => _teachParry && !_parryLearned && PlayerRig.Instance != null && PlayerRig.Instance.stats.Boosted;
+        public bool SlowTelegraphs => _teachParry && !_parryLearned;
         public void ParryLearned() => _parryLearned = true;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -91,11 +91,24 @@ namespace SoulSeeker
                 if (_age >= _spawnDelay) SpawnAll();
                 return;
             }
+            Mercy();
             if (IsCleared || !InCombat) return;
             _wispTimer += Time.deltaTime;
             if (_wispTimer < _wispInterval || _wisps.Count >= _maxWisps) return;
             _wispTimer = 0f;
             SpawnWisp(RandomPoint(1.2f));
+        }
+
+        /// A dying player gets wisps here, also after the fight, so the next part of the soul can be reached.
+        private void Mercy()
+        {
+            var rig = PlayerRig.Instance;
+            if (rig == null || !rig.stats.Exhausted || rig.stats.IsDead || !Contains(rig.FeetPosition)) { _mercy = -1f; return; }
+            if (_mercy < 0f) _mercy = rig.stats.Tuning.mercyFirst;
+            _mercy -= Time.deltaTime;
+            if (_mercy > 0f) return;
+            _mercy = rig.stats.Tuning.mercyEvery;
+            if (_wisps.Count < _maxWisps) SpawnWisp(RandomPoint(1.2f));
         }
 
         public SoulWisp SpawnWisp(Vector3 position)

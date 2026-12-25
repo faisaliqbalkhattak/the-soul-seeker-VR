@@ -51,3 +51,11 @@ for bar in range(10):
     if bar%2: put((b+3.5)*beat,low(.6))
     for k in range(8): put((b+k/2)*beat,tick(.05 if k%2 else .09))
 save('Music_Fight',drum,.8,True)
+
+# Block, counter and Soul Blast (added later; its own random numbers keep the sounds above unchanged)
+rng=np.random.default_rng(11)
+t=lambda s: np.arange(int(R*s))/R
+def thump(T,at,f): u=np.maximum(0,T-at); return (T>=at)*np.sin(2*np.pi*(f*u+3*(1-np.exp(-u*30))))*np.exp(-u/.07)
+T=t(.55); save('Heartbeat',thump(T,0,48)+.7*thump(T,.2,42),.9)
+T=t(3); ph=2*np.pi*np.cumsum(180+420*(T/3)**2)/R; save('SoulCharge',(np.sin(ph)+.6*np.sin(1.5*ph)+.35*np.sin(2.01*ph))*(.7+.3*np.sin(2*np.pi*(3+5*T/3)*T))*np.minimum(1,T/1.2)*np.minimum(1,(3-T)/.4),.55)
+T=t(.16); save('Step',noise(len(T),80,900)*env(len(T),.004,.035)+.8*np.sin(2*np.pi*70*T)*env(len(T),.002,.03),.6)

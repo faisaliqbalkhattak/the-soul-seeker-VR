@@ -346,7 +346,7 @@ namespace SoulSeeker.EditorTools
             {
                 if (m == null || !m.GetType().Name.EndsWith("Provider")) continue;
                 var so = new SerializedObject(m);
-                var speed = so.FindProperty("m_MoveSpeed"); if (speed != null && speed.propertyType == SerializedPropertyType.Float) speed.floatValue = 2f;
+                var speed = so.FindProperty("m_MoveSpeed"); if (speed != null && speed.propertyType == SerializedPropertyType.Float) speed.floatValue = Asset<PlayerTuning>(Root + "Data/PlayerTuning.asset").runSpeed;
                 var turn = so.FindProperty("m_TurnSpeed"); if (turn != null) turn.floatValue = 75f;
                 var around = so.FindProperty("m_EnableTurnAround"); if (around != null) around.boolValue = false;
                 so.ApplyModifiedPropertiesWithoutUndo();
@@ -372,8 +372,24 @@ namespace SoulSeeker.EditorTools
             overlay.GetComponent<Renderer>().enabled = false;
             var fader = go.AddComponent<ScreenFader>(); Set(fader, "_quad", overlay.GetComponent<Renderer>()); Set(fader, "_stats", stats);
 
+            var sphere = Shape(go.transform, "Blast sphere", Sphere, Mat("MAT_SoulSphere"), Vector3.zero, Vector3.zero, Vector3.one); sphere.SetActive(false);
             var ring = Shape(go.transform, "Blast ring", Ring("Mesh_BlastRing", .93f, 1f, 48), Mat("MAT_Soul"), Vector3.zero, Vector3.zero, Vector3.one); ring.SetActive(false);
-            Set(abilities, "_rig", rig); Set(abilities, "_blastRing", ring.transform);
+            Set(abilities, "_rig", rig); Set(abilities, "_leap", leap); Set(abilities, "_body", go.GetComponent<CharacterController>());
+            var blast = go.AddComponent<SoulBlast>(); var time = go.AddComponent<TimeFlow>(); rig.abilities = abilities; rig.blast = blast; rig.time = time;
+            var souls = new Transform[10];
+            for (int i = 0; i < souls.Length; i++)
+            {
+                var soul = Shape(go.transform, "Soul piece " + (i + 1), Shard(), Mat("MAT_Soul"), Vector3.zero, new Vector3(20 * i, 50 * i, 0), Vector3.one * (.1f + .02f * (i % 3)));
+                var tail = soul.AddComponent<TrailRenderer>(); tail.sharedMaterial = Mat("MAT_Trail"); tail.time = .35f; tail.startWidth = .035f; tail.endWidth = 0f; tail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                tail.startColor = new Color(.4f, .8f, 1f, .7f); tail.endColor = new Color(.4f, .8f, 1f, 0f);
+                soul.SetActive(false); souls[i] = soul.transform;
+            }
+            Set(blast, "_rig", rig); Set(blast, "_leap", leap); Set(blast, "_fader", fader); Set(blast, "_sphere", sphere.transform); Set(blast, "_ring", ring.transform); Set(blast, "_souls", souls);
+            Set(blast, "_heartbeat", Clip("Heartbeat")); Set(blast, "_charge", Clip("SoulCharge"));
+            var support = go.AddComponent<GuardHand>(); Set(support, "_rig", rig); Set(support, "_gauntlet", empty);
+            var steps = go.AddComponent<Footsteps>(); Set(steps, "_rig", rig); Set(steps, "_leap", leap); Set(steps, "_step", Clip("Step"));
+            var number = Label(head, "Seconds left", "", new Vector3(0, -.3f, 1.1f), .16f, new Color(1f, .32f, .26f)); number.gameObject.SetActive(false);
+            var timer = go.AddComponent<LifeTimer>(); Set(timer, "_stats", stats); Set(timer, "_fader", fader); Set(timer, "_text", number); Set(timer, "_heartbeat", Clip("Heartbeat"));
             Set(leap, "_rig", rig); Set(leap, "_body", go.GetComponent<CharacterController>()); Set(leap, "_locomotion", loco != null ? loco.gameObject : null); Set(leap, "_fader", fader);
             Set(debug, "_rig", rig); Set(debug, "_abilities", abilities);
             var guard = go.AddComponent<EdgeGuard>(); Set(guard, "_rig", rig); Set(guard, "_leap", leap); Set(guard, "_body", go.GetComponent<CharacterController>());
@@ -388,7 +404,7 @@ namespace SoulSeeker.EditorTools
             Set(pointer, "_rig", rig); Set(pointer, "_line", line); Set(pointer, "_selectClip", Clip("Wisp"));
 
             var comfort = go.AddComponent<Comfort>();
-            Set(comfort, "_settings", Asset<ComfortSettings>(Root + "Data/Comfort.asset")); Set(comfort, "_fader", fader); Set(comfort, "_leap", leap);
+            Set(comfort, "_settings", Asset<ComfortSettings>(Root + "Data/Comfort.asset")); Set(comfort, "_fader", fader); Set(comfort, "_leap", leap); Set(comfort, "_abilities", abilities);
             Set(comfort, "_cameraOffset", head.parent); Set(comfort, "_rightHand", right.GetComponent<UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets.ControllerInputActionManager>());
 
             var hum = Child(grip, "Boost hum").AddComponent<AudioSource>(); hum.clip = Clip("WispHum"); hum.loop = true; hum.playOnAwake = false; hum.volume = 0;
@@ -397,12 +413,11 @@ namespace SoulSeeker.EditorTools
             Set(glow, "_blades", new[] { katana[0].Find("Blade").GetComponent<Renderer>(), spear[0].Find("Blade").GetComponent<Renderer>() });
             Set(glow, "_metal", Mat("MAT_Metal").GetColor("_BaseColor")); Set(glow, "_soul", Mat("MAT_Soul").GetColor("_BaseColor"));
 
-            // Wrist display: three bars above the left controller, tilted toward the face.
+            // Wrist display: bars above the left controller, tilted toward the face.
             var hud = Child(left, "Wrist HUD", new Vector3(0, .07f, -.04f), new Vector3(55, 0, 0)); var w = hud.AddComponent<WristHud>();
             Shape(hud.transform, "Panel", Quad, Mat("MAT_Dark"), new Vector3(0, 0, .002f), Vector3.zero, new Vector3(.15f, .062f, 1));
             Transform Bar(string n, string mat, float y) { var f = Child(hud.transform, n, new Vector3(-.065f, y, 0)); Shape(f.transform, "Bar", Quad, Mat(mat), new Vector3(.065f, 0, 0), Vector3.zero, new Vector3(.13f, .012f, 1)); return f.transform; }
-            Set(w, "_stats", stats); Set(w, "_health", Bar("Health", "MAT_Health", .018f)); Set(w, "_soul", Bar("Soul", "MAT_Soul", 0)); Set(w, "_boost", Bar("Boost", "MAT_White", -.018f));
-            Shape(hud.transform, "Blast notch", Quad, Mat("MAT_White"), new Vector3(-.065f + .13f * .6f, 0, -.001f), Vector3.zero, new Vector3(.0015f, .016f, 1));
+            Set(w, "_stats", stats); Set(w, "_health", Bar("Health", "MAT_Health", .018f)); Set(w, "_time", Bar("Time left", "MAT_Soul", 0)); Set(w, "_boost", Bar("Boost", "MAT_White", -.018f));
             Save(go, "PlayerRig");
         }
 

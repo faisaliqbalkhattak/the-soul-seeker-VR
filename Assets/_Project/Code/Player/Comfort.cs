@@ -9,6 +9,7 @@ namespace SoulSeeker
         [SerializeField] private ComfortSettings _settings;
         [SerializeField] private ScreenFader _fader;
         [SerializeField] private PlayerLeap _leap;
+        [SerializeField] private PlayerAbilities _abilities;
         [SerializeField] private Transform _cameraOffset;
         [SerializeField] private ControllerInputActionManager _rightHand;
 
@@ -39,6 +40,7 @@ namespace SoulSeeker
             float turn = Mathf.Abs(Mathf.DeltaAngle(_lastYaw, transform.eulerAngles.y));
             _lastPosition = transform.position; _lastYaw = transform.eulerAngles.y;
             if (_leap.Leaping || dt <= 0f) return;      // the leap sets its own, full vignette
+            if (_abilities.Countering) { _fader.SetVignette(0.9f); return; }     // the dash is faster than walking
             bool moving = step.magnitude > 0.3f * dt || (turn > 5f * dt && turn < 20f);
             _fader.SetVignette(moving ? _settings.vignetteLevels[_settings.vignette] : 0f);
         }

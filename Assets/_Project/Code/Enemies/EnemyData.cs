@@ -14,6 +14,7 @@ namespace SoulSeeker
         public float scale = 1f;
         public float parryWindow = 0.5f;
         public bool isBoss;
+        [Tooltip("Blocks the Soul Blast: hurt and thrown back, but never killed by it")] public bool survivesBlast;
         [Tooltip("Boss only: seconds of cracking before he bursts")] public float dyingTime = 2f;
 
         [Header("Shared behaviour")]
@@ -26,6 +27,7 @@ namespace SoulSeeker
         public float recoverTime = 0.6f;
         public float staggerTime = 1.5f;
         public float flinchTime = 0.3f;
+        [Tooltip("Seconds to dissolve in a Soul Blast, and to hold a block against it")] public float consumeTime = 0.3f, braceTime = 0.7f;
         public Color bodyColour = new Color(0.878f, 0.149f, 0.110f);
         public Color armourColour = new Color(0.478f, 0.078f, 0.063f);
     }

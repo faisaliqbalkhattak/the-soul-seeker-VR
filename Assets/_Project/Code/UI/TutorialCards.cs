@@ -7,7 +7,7 @@ namespace SoulSeeker
     /// Each appears when its moment comes and never returns once done.
     public class TutorialCards : MonoBehaviour
     {
-        public enum Cue { Start, Walked, EnemyNear, HitsLanded, HeavyLanded, WayOpen, Leapt, WispNear, Boosted, BoostTaken, Parried, SoulReady, Blasted, FragmentFree, FragmentTaken, PanelOpened, BossNear }
+        public enum Cue { Start, Walked, EnemyNear, HitsLanded, HeavyLanded, WayOpen, Leapt, WispNear, Boosted, BoostTaken, Parried, SoulReady, Blasted, FragmentFree, FragmentTaken, PanelOpened, BossNear, Countered, Exhausted, Renewed }
 
         [Serializable]
         public class Card
@@ -49,7 +49,9 @@ namespace SoulSeeker
             rig.stats.BoostStarted += () => Happened(Cue.BoostTaken);
             var abilities = rig.GetComponent<PlayerAbilities>();
             abilities.Parried += () => Happened(Cue.Parried);
-            abilities.Blasted += () => Happened(Cue.Blasted);
+            abilities.Countered += () => Happened(Cue.Countered);
+            rig.blast.Blasted += () => Happened(Cue.Blasted);
+            rig.stats.TimeRenewed += () => Happened(Cue.Renewed);
             rig.GetComponent<PlayerLeap>().Landed += () => Happened(Cue.Leapt);
             if (_weaponPanel != null) _weaponPanel.Opened += () => Happened(Cue.PanelOpened);
             _panel.localScale = Vector3.zero;
@@ -67,7 +69,8 @@ namespace SoulSeeker
                 case Cue.WayOpen: return _island != null && _island.IsCleared;
                 case Cue.WispNear: return _island != null && _island.HasWisp;
                 case Cue.Boosted: return stats.Boosted && _island != null && _island.InCombat;
-                case Cue.SoulReady: return stats.Soul >= stats.Tuning.blastCost && _island != null && _island.InCombat;
+                case Cue.SoulReady: return !stats.Exhausted && stats.Health < stats.MaxHealth * 0.5f && _island != null && _island.InCombat;
+                case Cue.Exhausted: return stats.Exhausted;
                 case Cue.FragmentFree: return _fragment != null && _fragment.IsOpen;
                 case Cue.FragmentTaken: return _fragment != null && !_fragment.isActiveAndEnabled;
                 default: return _happened[(int)cue];

@@ -6,6 +6,7 @@ using UnityEngine.SceneManagement;
 namespace SoulSeeker
 {
     /// Presses random buttons for a while and watches for things that must never happen. Log lines start with CHAOS.
+    [DefaultExecutionOrder(300)]
     public class ChaosPlayer : MonoBehaviour
     {
         public float speed = 3f, seconds = 120f;            // seconds of game time
@@ -44,9 +45,9 @@ namespace SoulSeeker
             {
                 _rig = rig; _levels++;
                 rig.stats.Died += () => _deaths++; rig.stats.Hurt += a => _hurts++; rig.weapon.HitLanded += i => _hits++;
-                rig.GetComponent<PlayerAbilities>().Blasted += () => _blasts++;
+                rig.blast.Blasted += () => _blasts++;
             }
-            if (Time.timeScale == 1f) Time.timeScale = speed;
+            rig.time.TestSpeed = speed;
             _time += Time.deltaTime; _frames++; _garbage += _alloc.LastValue;
 
             _next -= Time.unscaledDeltaTime;
@@ -73,14 +74,21 @@ namespace SoulSeeker
             _v.left.trigger = On(0); _v.left.grip = On(1); _v.right.trigger = On(2); _v.right.grip = On(3);
             _v.left.secondary = On(4) && On(5); _v.left.menu = On(6) && On(7);
 
-            bool panel = rig.pointer.Panel != null, leaping = rig.GetComponent<PlayerLeap>().Leaping;
-            if (!leaping && !Physics.Raycast(rig.FeetPosition + Vector3.up, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore)) _noFloor++;
+            bool panel = rig.pointer.Panel != null;
             if (Time.timeScale == 0f && !panel) _frozen++;
 
             if (_time < seconds) return;
             Debug.Log($"CHAOS {SceneManager.GetActiveScene().name}: {_time:0} s of play, {_frames} frames, {_errors} errors, {_warnings} warnings, {_noFloor} frames without floor, {_frozen} frames frozen without a menu, " +
                       $"{_levels} level starts, {_deaths} deaths, {_hits} hits landed, {_hurts} hits taken, {_blasts} blasts, {_garbage / Mathf.Max(1, _frames) / 1024f:0.0} KB of garbage per frame");
             enabled = false; _v.ReleaseAll();
+        }
+
+        /// After the edge guard, so it sees what the player sees.
+        private void LateUpdate()
+        {
+            if (_rig == null || _rig.GetComponent<PlayerLeap>().Leaping) return;
+            if (Physics.Raycast(_rig.FeetPosition + Vector3.up, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore)) return;
+            if (_noFloor++ % 25 == 0) Debug.Log($"NO FLOOR: {SceneManager.GetActiveScene().name} {Time.timeSinceLevelLoad:0.0}s feet {_rig.FeetPosition} countering {_rig.abilities.Countering} dead {_rig.stats.IsDead}");
         }
 
         private bool On(int bit) => (_buttons & (1 << bit)) != 0;

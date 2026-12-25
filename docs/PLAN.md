@@ -7,8 +7,8 @@ This file replaces the schedule in the old `DEV_PLAN.md`. The design and its num
 
 | Item | Value |
 |---|---|
-| Project | `D:\Unity\VR Project\the-soul-seeker-VR`, branch `abdulhadi/gameplay` (local, not pushed) |
-| Unity | 6000.6.2f1 here. The team's `main` is 6000.3.21f1 (see section 6) |
+| Project | `D:\Unity\VR Project\the-soul-seeker-VR-6000.3`, branch `abdulhadi/gameplay-6000.3` (local, not pushed). The older 6000.6 copy is `the-soul-seeker-VR` |
+| Unity | 6000.3.21f1, the same as the team's `main` |
 | Our work | Only in `Assets/_Project/` (code in `Code/`). The team's scenes and prefabs are never edited, only copied |
 | Rebuild | Menu **Soul Seeker > Build Everything** regenerates data, animators, prefabs, panels, the test arena and all three levels |
 | Levels | `Assets/_Project/Scenes/`: `10_Level1`, `20_Level2`, `30_Throne`; test arena `90_CombatGym` |
@@ -62,7 +62,7 @@ Tick a task only when its check passes in Play Mode with no Console errors.
 - [x] 2.4 Death: fade, restart the level. *Check: works three times in a row*
 - [x] 2.5 Short tutorial cards: move, attack, wisp, parry, Soul Blast
 - [x] 2.6 First test build. Windows: 190 MB, no errors, the first one took 13 minutes. Android only if the headset is standalone; it needs about 10 GB of free disk
-- [ ] 2.7 Try the Unity 6000.3 route in section 6, if the team wants that version
+- [x] 2.7 Try the Unity 6000.3 route in section 6, if the team wants that version
 
 ### Sun 27: more content
 - [x] 3.1 Weapon panel (left Y button, locked in combat) and the spear
@@ -90,12 +90,10 @@ Tick a task only when its check passes in Play Mode with no Console errors.
 
 Only a headset can check comfort, haptic strength, reach and real frame rate. List those as "needs headset", never as done.
 
-## 6. Merging and going back to Unity 6000.3
+## 6. Merging
 
-- Best option: the whole team moves to 6000.6.2f1. Ask Faisal and Hassan first.
-- Otherwise: Unity cannot open a newer project in an older version safely, so we do not convert it. Start from the team's `main`, copy in `Assets/_Project/`, `Assets/Samples/`, `Assets/XR/` and `tools/`, add the four packages below, and run **Build Everything**. The packages support Unity 6000.0 and later. This route has **not been tested yet**.
-- Packages: `com.unity.xr.interaction.toolkit` 3.6.1, `com.unity.xr.openxr` 1.18.0, `com.unity.xr.management` 4.7.0, `com.unity.pipeline` 1.1.0 (only for the automatic tests).
-- Test this on Saturday (task 2.7), not on the last day.
+- The work moved from Unity 6000.6 to the team's 6000.3.21f1 on 25 Dec. Nobody should open this branch in a newer version.
+- The branch starts from the team's `main`, so it can be merged there with a pull request.
 
 ## 7. Risks
 

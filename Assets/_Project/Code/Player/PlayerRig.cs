@@ -14,6 +14,9 @@ namespace SoulSeeker
         public WeaponController weapon;
         public PlayerWeapons weapons;
         public HandPointer pointer;
+        public PlayerAbilities abilities;
+        public SoulBlast blast;
+        public TimeFlow time;
 
         public static PlayerRig Instance { get; private set; }
 

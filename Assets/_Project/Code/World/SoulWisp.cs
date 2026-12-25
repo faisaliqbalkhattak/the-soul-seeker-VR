@@ -57,7 +57,7 @@ namespace SoulSeeker
         private void Absorb(PlayerRig rig, Transform hand, bool right)
         {
             _hand = hand; _flying = 0f;
-            rig.stats.AddSoul(rig.stats.Tuning.soulPerWisp);
+            rig.stats.RenewTime();
             rig.stats.StartBoost();
             rig.Pulse(right, 0.7f, 0.25f);
             if (CombatFx.Instance != null) CombatFx.Instance.Wisp(transform.position);

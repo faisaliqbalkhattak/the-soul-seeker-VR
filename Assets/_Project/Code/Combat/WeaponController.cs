@@ -29,12 +29,18 @@ namespace SoulSeeker
         private bool _held, _buffered;
         private Vector3 _fromPosition;
         private Quaternion _fromRotation = Quaternion.identity;
+        private HuskController _foe;                 // set during a counter
+        private Quaternion _towards = Quaternion.identity;
 
         public Phase CurrentPhase { get; private set; }
         public string CurrentMoveName => _move != null && CurrentPhase != Phase.Idle ? _move.name : "-";
         public WeaponData Data => _data;
         public bool GuardPose { get; set; }
         public bool Blocked { get; set; }           // a panel uses the trigger
+        public bool Busy { get; set; }              // a counter or the Soul Blast is running
+        public bool CounterStruck { get; private set; }
+        public Vector3 Middle => Vector3.Lerp(_bladeBase.position, _bladeTip.position, 0.3f);
+        public Vector3 Support => _pivot.TransformPoint(0f, -0.03f, _data.guardSupport);
         public event Action<DamageInfo> HitLanded;
 
         private void Start() => ApplyPose(_data.restPosition, Quaternion.Euler(_data.restEuler));
@@ -44,7 +50,7 @@ namespace SoulSeeker
             if (_pivot != null && _pivot != pivot) _pivot.gameObject.SetActive(false);
             _data = data; _pivot = pivot; _bladeBase = bladeBase; _bladeTip = bladeTip; _trail = trail;
             _pivot.gameObject.SetActive(true);
-            CurrentPhase = Phase.Idle; _comboIndex = 0;
+            CurrentPhase = Phase.Idle; _comboIndex = 0; _foe = null;
             ApplyPose(_data.restPosition, Quaternion.Euler(_data.restEuler));
         }
 
@@ -68,7 +74,7 @@ namespace SoulSeeker
 
         private void ReadInput()
         {
-            if (Blocked) { _held = _buffered = false; return; }
+            if (Blocked || Busy) { _held = _buffered = false; return; }
             var attack = _rig.input.Attack;
             if (attack.WasPressedThisFrame()) { _held = true; _heldFor = 0f; }
             if (_held) _heldFor += Time.deltaTime;
@@ -83,6 +89,35 @@ namespace SoulSeeker
         /// Used by tests and debug keys.
         public void DebugLight() => _buffered = true;
         public void DebugHeavy() { if (CurrentPhase == Phase.Idle) Begin(_data.heavy); }
+
+        /// Drops the current swing, so a block can always be raised.
+        public void Interrupt()
+        {
+            if (_trail != null) _trail.emitting = false;
+            CurrentPhase = Phase.Idle; _held = _buffered = false; _foe = null;
+        }
+
+        public void Counter(HuskController foe)
+        {
+            Interrupt();
+            Busy = true; CounterStruck = false;
+            _foe = foe; Aim();
+            Begin(_data.counter);
+            var back = Quaternion.Inverse(_towards);
+            _fromPosition = back * (_pivot.position - _pivot.parent.position); _fromRotation = back * _pivot.rotation;
+        }
+
+        public void EndCounter() { Busy = false; if (_foe != null) FreeBlade(); }
+
+        /// The counter always goes toward the enemy, wherever the controller points. The view is never turned.
+        private void Aim()
+        {
+            Vector3 to = _foe.transform.position - _rig.FeetPosition; to.y = 0f;
+            if (to.sqrMagnitude > 0.01f) _towards = Quaternion.LookRotation(to);
+        }
+
+        /// Hands the blade back to the controller, from wherever it is now.
+        private void FreeBlade() { _foe = null; _fromPosition = _pivot.localPosition; _fromRotation = _pivot.localRotation; }
 
         private void StartLight()
         {
@@ -106,6 +141,7 @@ namespace SoulSeeker
             var rest = Quaternion.Euler(_data.restEuler);
             var ready = Quaternion.Euler(_move.readyEuler);
             var end = Quaternion.Euler(_move.endEuler);
+            if (_foe != null) Aim();
             switch (CurrentPhase)
             {
                 case Phase.WindUp:
@@ -130,10 +166,11 @@ namespace SoulSeeker
                     float t = Mathf.Clamp01(_phaseTime / _move.active);
                     float eased = t * t * (3f - 2f * t);
                     ApplyPose(Vector3.Lerp(_move.readyPosition, _move.endPosition, eased), Quaternion.Slerp(ready, end, eased));
-                    Sweep();
+                    if (_foe == null) Sweep(); else if (t >= 0.45f && !CounterStruck) StrikeFoe();
                     if (t >= 1f)
                     {
                         CurrentPhase = Phase.Recovery; _phaseTime = 0f;
+                        FreeBlade();
                         if (_trail != null) _trail.emitting = false;
                     }
                     break;
@@ -141,7 +178,7 @@ namespace SoulSeeker
                 case Phase.Recovery:
                 {
                     float t = Mathf.Clamp01(_phaseTime / _move.recovery);
-                    ApplyPose(Vector3.Lerp(_move.endPosition, _data.restPosition, t), Quaternion.Slerp(end, rest, t));
+                    ApplyPose(Vector3.Lerp(_fromPosition, _data.restPosition, t), Quaternion.Slerp(_fromRotation, rest, t));
                     // A buffered tap may chain from half way through the recovery.
                     if (t >= 1f || (t > 0.5f && _buffered)) { CurrentPhase = Phase.Idle; _sinceAttack = 0f; }
                     break;
@@ -151,6 +188,7 @@ namespace SoulSeeker
 
         private void ApplyPose(Vector3 position, Quaternion rotation)
         {
+            if (_foe != null) { _pivot.SetPositionAndRotation(_pivot.parent.position + _towards * position, _towards * rotation); return; }
             _pivot.localPosition = position;
             _pivot.localRotation = rotation;
         }
@@ -183,7 +221,18 @@ namespace SoulSeeker
             var target = hit.collider.GetComponentInParent<IDamageable>();
             if (target == null || !target.IsAlive || !_alreadyHit.Add(target)) return;
             Vector3 point = hit.point == Vector3.zero ? hit.collider.ClosestPoint(_bladeTip.position) : hit.point;
-            Vector3 push = hit.collider.transform.position - _rig.FeetPosition; push.y = 0f;
+            Deal(target, hit.collider.transform.position, point);
+        }
+
+        private void StrikeFoe()
+        {
+            CounterStruck = true;
+            if (_foe.IsAlive) Deal(_foe, _foe.transform.position, _foe.transform.position + Vector3.up * 1.1f);
+        }
+
+        private void Deal(IDamageable target, Vector3 where, Vector3 point)
+        {
+            Vector3 push = where - _rig.FeetPosition; push.y = 0f;
             var info = new DamageInfo
             {
                 amount = _move.damage * _rig.stats.DamageMultiplier,
@@ -193,9 +242,8 @@ namespace SoulSeeker
             if (!target.TakeDamage(info)) return;
             bool killed = !target.IsAlive;
             if (killed) _rig.Pulse(true, 0.8f, 0.2f);
-            else if (_move.kind == HitKind.Heavy) _rig.Pulse(true, 0.6f, 0.12f);
+            else if (_move.kind != HitKind.Light) _rig.Pulse(true, 0.6f, 0.12f);
             else _rig.Pulse(true, 0.3f, 0.06f);
-            _rig.stats.AddSoul(_rig.stats.Tuning.soulPerHit + (killed ? _rig.stats.Tuning.soulPerKill : 0f));
             HitLanded?.Invoke(info);
         }
     }

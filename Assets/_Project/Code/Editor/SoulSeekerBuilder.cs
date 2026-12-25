@@ -190,6 +190,7 @@ namespace SoulSeeker.EditorTools
             trail.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             MakeMat("MAT_Locked", "Universal Render Pipeline/Unlit", new Color(0.32f, 0.34f, 0.38f));
             MakeMat("MAT_EyeOverlay", "SoulSeeker/EyeOverlay", Color.white);
+            MakeMat("MAT_SoulSphere", "SoulSeeker/SoulSphere", new Color(0.24f, 0.66f, 1f, 0.62f));
             MakeMat("MAT_Beacon", "SoulSeeker/Glow", new Color(0.247f, 0.722f, 1f, 0.55f));
             var blob = MakeMat("MAT_Blob", "SoulSeeker/Glow", new Color(0.05f, 0.07f, 0.15f, 0.5f));
             blob.SetFloat("_Disc", 1f); blob.SetFloat("_Blend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
@@ -232,6 +233,8 @@ namespace SoulSeeker.EditorTools
                 Move("Overhead", 30, .08f, .15f, .20f, new Vector3(-105, 0, 0), new Vector3(45, 0, 0))
             };
             katana.heavy = Move("Rising slash", 45, .05f, .2f, .4f, new Vector3(55, 45, 0), new Vector3(-75, -35, 0), HitKind.Heavy, 0f, true);
+            katana.counter = Move("Counter", 50, .1f, .22f, .3f, new Vector3(68, 28, 0), new Vector3(-78, -22, 0), HitKind.Counter, 3.5f, readyPos: new Vector3(.02f, -.3f, .05f), endPos: new Vector3(-.05f, .2f, .3f));
+            katana.counterDistance = 1.3f; katana.guardPosition = new Vector3(0, .1f, .1f); katana.guardEuler = new Vector3(-12, -84, 0); katana.guardSupport = .62f;
             EditorUtility.SetDirty(katana);
 
             var spear = CreateOrLoad<WeaponData>(Root + "Data/Weapon_Spear.asset");
@@ -243,6 +246,8 @@ namespace SoulSeeker.EditorTools
                 Move("Second thrust", 28, .15f, .12f, .35f, new Vector3(-6, 6, 0), Vector3.zero, readyPos: new Vector3(0, 0, -.35f), endPos: new Vector3(0, 0, .75f))
             };
             spear.heavy = Move("Sweep", 35, .05f, .25f, .5f, new Vector3(0, 75, 0), new Vector3(0, -75, 0), HitKind.Heavy, 2f);
+            spear.counter = Move("Rising thrust", 50, .1f, .22f, .3f, new Vector3(48, 6, 0), new Vector3(-24, 0, 0), HitKind.Counter, 3.5f, readyPos: new Vector3(.02f, -.25f, -.4f), endPos: new Vector3(0, .1f, .45f));
+            spear.counterDistance = 1.9f; spear.guardPosition = new Vector3(0, .1f, .1f); spear.guardEuler = new Vector3(-8, -84, 0); spear.guardSupport = .52f;
             EditorUtility.SetDirty(spear);
 
             // level, health, damage, speed, reaction, armour, scale, parry window
@@ -255,7 +260,7 @@ namespace SoulSeeker.EditorTools
             {
                 var e = CreateOrLoad<EnemyData>(Root + $"Data/Enemy_L{r.Item1}.asset");
                 e.level = r.Item1; e.maxHealth = r.Item2; e.damage = r.Item3; e.runSpeed = r.Item4; e.reactionTime = r.Item5;
-                e.armour = r.Item6; e.scale = r.Item7; e.parryWindow = r.Item8; e.isBoss = r.Item1 == 5; e.attackRange = r.Item1 == 5 ? 2.1f : 1.7f;
+                e.armour = r.Item6; e.scale = r.Item7; e.parryWindow = r.Item8; e.isBoss = r.Item1 == 5; e.survivesBlast = r.Item1 >= 3; e.attackRange = r.Item1 == 5 ? 2.1f : 1.7f;
                 EditorUtility.SetDirty(e);
             }
 
@@ -319,6 +324,7 @@ namespace SoulSeeker.EditorTools
             Next(State("AttackC", "Sword_Attack", true), loco, 0.9f, 0.2f);
             Next(State("Hit", "Hit_Chest", false), loco, 0.95f, 0.1f);
             State("Stagger", "Idle_Shield_Break", false);
+            State("Block", "Sword_Block", false);
             State("Knockdown", "Hit_Knockback", false);
             State("Death", "Death01", false);
             AssetDatabase.SaveAssets();
