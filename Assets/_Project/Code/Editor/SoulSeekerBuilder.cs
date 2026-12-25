@@ -26,8 +26,20 @@ namespace SoulSeeker.EditorTools
         [MenuItem("Soul Seeker/Build Everything")]
         public static void BuildEverything()
         {
-            ConfigureXR(); ImportSettings(); BuildMaterials(); BuildData(); BuildAnimator(); BuildPrefabs(); BuildPanels(); BuildGym(); BuildLevels();
+            ConfigureXR(); ImportSettings(); BuildMaterials(); BuildData(); BuildAnimator(); BuildPrefabs(); BuildPanels(); BuildGym(); BuildLevels(); CheckEnemies();
             Debug.Log("Soul Seeker: build everything finished");
+        }
+
+        /// An enemy without its animation controller still walks and fights, but frozen in one pose. Easy to miss, so check.
+        private static void CheckEnemies()
+        {
+            foreach (var n in new[] { "Husk", "Boss", "Sarab" })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/" + n + ".prefab");
+                if (prefab == null) continue;       // Sarab is not in the repository
+                var a = prefab.GetComponentInChildren<Animator>(true);
+                if (a.runtimeAnimatorController == null || a.avatar == null || !a.avatar.isValid) throw new Exception(n + " has no working animation. Reimport Assets/_Project/Prefabs and build again.");
+            }
         }
 
         // ------------------------------------------------------------ helpers
@@ -224,6 +236,7 @@ namespace SoulSeeker.EditorTools
 
             var spear = CreateOrLoad<WeaponData>(Root + "Data/Weapon_Spear.asset");
             spear.displayName = "Spear"; spear.reach = 2.2f; spear.restEuler = new Vector3(-20, 0, 0); spear.requiredPlayerLevel = 2;
+            spear.loweredEuler = new Vector3(0, -80, 0);      // sideways: pointing it down would raise its back end
             spear.lightCombo = new[]
             {
                 Move("Thrust", 28, .15f, .12f, .35f, Vector3.zero, Vector3.zero, readyPos: new Vector3(0, 0, -.35f), endPos: new Vector3(0, 0, .7f)),
@@ -273,8 +286,12 @@ namespace SoulSeeker.EditorTools
         public static void BuildAnimator()
         {
             string path = Root + "Animation/Husk.controller";
-            AssetDatabase.DeleteAsset(path);
-            var c = AnimatorController.CreateAnimatorControllerAtPath(path);
+            // Refilled in place. Deleting it would leave prefabs that are already loaded with an empty link.
+            var c = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (c == null) c = AnimatorController.CreateAnimatorControllerAtPath(path);
+            c.layers = new AnimatorControllerLayer[0]; c.parameters = new AnimatorControllerParameter[0];
+            foreach (var old in AssetDatabase.LoadAllAssetsAtPath(path)) if (old != null && old != c) UnityEngine.Object.DestroyImmediate(old, true);
+            c.AddLayer("Base Layer");
             c.AddParameter("Speed", AnimatorControllerParameterType.Float);
             c.AddParameter(new AnimatorControllerParameter { name = "ActionSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
             var sm = c.layers[0].stateMachine;

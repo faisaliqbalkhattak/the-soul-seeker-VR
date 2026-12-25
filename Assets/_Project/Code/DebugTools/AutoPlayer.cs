@@ -29,7 +29,7 @@ namespace SoulSeeker
         private bool _reportedClear, _askedSpear;
         private FloatingPanel _seenPanel;
         private float _panelAge, _closest = 99f, _edgeTime;
-        private int _round, _wins, _edgeRound = -1, _noFloor, _edgeFrames, _drawCalls, _triangles;
+        private int _round, _wins, _edgeRound = -1, _noFloor, _edgeFrames, _drawCalls, _triangles, _warnings;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => _instance = null;
@@ -46,6 +46,9 @@ namespace SoulSeeker
         public void LikeAPerson() { parryReaction = 0.3f; swingEvery = 0.6f; dodge = true; }
 
         private void Awake() { _v = VirtualRig.Ensure(); VirtualRig.Scripted = true; }
+        private void OnEnable() => Application.logMessageReceived += OnLog;
+        private void OnDisable() => Application.logMessageReceived -= OnLog;
+        private void OnLog(string text, string stack, LogType type) { if (type != LogType.Log) _warnings++; }
 
         private void Log(string text) =>
             Debug.Log($"BOT {SceneManager.GetActiveScene().name} {Time.timeSinceLevelLoad:0.0}s hp {_rig.stats.Health:0} soul {_rig.stats.Soul:0}: {text}");
@@ -103,7 +106,7 @@ namespace SoulSeeker
 
             if (foe != null && fight) { if (wisp != null) Walk(wisp.transform.position, 0.1f, foe.transform.position); else Fight(foe, near, close); return; }
             if (!here.IsCleared) return;
-            if (!_reportedClear) { _reportedClear = true; Log($"cleared {here.name} in {Time.timeSinceLevelLoad - _entered:0} s, health lost {_lost:0}, weapon hits so far: {_hits[0]} light, {_hits[1]} heavy, closest enemy head {_closest:0.00} m, at most {_drawCalls} draw calls and {_triangles / 1000}k triangles"); }
+            if (!_reportedClear) { _reportedClear = true; Log($"cleared {here.name}, {_warnings} warnings or errors so far, in {Time.timeSinceLevelLoad - _entered:0} s, health lost {_lost:0}, weapon hits so far: {_hits[0]} light, {_hits[1]} heavy, closest enemy head {_closest:0.00} m, at most {_drawCalls} draw calls and {_triangles / 1000}k triangles"); }
             if (rounds > 0 && _fragment != null && here.Contains(_fragment.transform.position))
             {
                 Log($"ROUND {_round} won with {rig.stats.Health:0} health"); _wins++; _reportedClear = false;
