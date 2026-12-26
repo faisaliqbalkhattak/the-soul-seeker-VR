@@ -43,7 +43,7 @@ namespace SoulSeeker
         public override void Open()
         {
             _title.text = _starting ? "THE SOUL SEEKER" : "Paused";
-            _line.text = _starting ? "Sarab broke your soul in three. Take it back." : "";
+            _line.text = _starting ? "Morgat broke your soul in three. Take it back." : "";
             _first.Text = _starting ? "Begin" : "Resume"; _second.Text = "Comfort"; _third.Text = _starting ? "Quit" : "Start over";
             ShowPage(false);
             base.Open();

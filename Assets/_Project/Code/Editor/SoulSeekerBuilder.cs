@@ -26,7 +26,7 @@ namespace SoulSeeker.EditorTools
         [MenuItem("Soul Seeker/Build Everything")]
         public static void BuildEverything()
         {
-            ConfigureXR(); ImportSettings(); BuildMaterials(); BuildData(); BuildAnimator(); BuildPrefabs(); BuildPanels(); BuildGym(); BuildLevels(); CheckEnemies();
+            ConfigureXR(); ImportSettings(); BuildMaterials(); BuildData(); BuildAnimator(); BuildPrefabs(); BuildPanels(); BuildGym(); BuildKing(); BuildStoryPeople(); BuildLevels(); BuildStory(); CheckEnemies();
             Debug.Log("Soul Seeker: build everything finished");
         }
 

@@ -28,7 +28,7 @@ namespace SoulSeeker.EditorTools
                 ti.textureType = path.Contains("_normal") ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 ti.maxTextureSize = 1024; ti.SaveAndReimport();
             }
-            var root = new GameObject("King");
+            var root = new GameObject("King"); var actor = root.AddComponent<StoryActor>();
             var model = (GameObject)PrefabUtility.InstantiatePrefab(Asset<GameObject>(KingArt + "King.fbx"), root.transform);
             foreach (var s in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
@@ -36,6 +36,14 @@ namespace SoulSeeker.EditorTools
                 s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; s.quality = SkinQuality.Bone4; s.updateWhenOffscreen = false;
             }
             model.AddComponent<RobeFollow>();
+            // He stands in a T-pose looking along +Z here: palm down, so the grip runs forward through the fist.
+            var hand = Deep(model.transform, "hand_r"); var knuckle = Deep(model.transform, "middle_01_r"); var sword = Child(root.transform, "Sword").transform;
+            sword.SetPositionAndRotation(Vector3.Lerp(hand.position, knuckle.position, .95f) + Vector3.down * .035f, Quaternion.LookRotation(Vector3.up, Vector3.forward));
+            var blade = (GameObject)PrefabUtility.InstantiatePrefab(Asset<GameObject>(KingArt + "King_Sword.fbx"), sword);
+            foreach (var r in blade.GetComponentsInChildren<Renderer>()) { r.sharedMaterials = r.sharedMaterials.Select(m => KingMaterial("Sword")).ToArray(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            sword.SetParent(hand, true);
+            Set(actor, "_animator", model.GetComponent<Animator>()); Set(actor, "_sword", sword); Set(actor, "_sheathed", Deep(model.transform, "King_SwordSheathed").gameObject);
+            Shape(root.transform, "Blob shadow", Quad, Mat("MAT_Blob"), new Vector3(0, .03f, 0), new Vector3(90, 0, 0), new Vector3(1.4f, 1.4f, 1));
             PrefabUtility.SaveAsPrefabAsset(root, Root + "Prefabs/King.prefab");
             Object.DestroyImmediate(root);
         }

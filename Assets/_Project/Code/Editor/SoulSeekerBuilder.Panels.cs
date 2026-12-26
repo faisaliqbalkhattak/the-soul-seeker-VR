@@ -54,7 +54,7 @@ namespace SoulSeeker.EditorTools
             Set(menu, "_progress", progress); Set(menu, "_settings", Asset<ComfortSettings>(Root + "Data/Comfort.asset")); Set(menu, "_title", title); Set(menu, "_line", line);
             Set(menu, "_main", main.gameObject); Set(menu, "_comfort", comfort.gameObject);
             Set(menu, "_first", begin); Set(menu, "_second", more); Set(menu, "_third", quit); Set(menu, "_turn", turn); Set(menu, "_vignette", vignette); Set(menu, "_height", height); Set(menu, "_back", back);
-            Set(menu, "_firstScene", "10_Level1"); Set(menu, "_waitForBegin", new Behaviour[0]);
+            Set(menu, "_firstScene", StoryScene); Set(menu, "_waitForBegin", new Behaviour[0]);
 
             var weapons = MakePanel<WeaponPanel>(root.transform, "Weapons", new Vector2(1.2f, .82f), out c);
             Label(c, "Title", "Choose your weapon", new Vector3(0, .35f, 0), .055f);
@@ -80,10 +80,10 @@ namespace SoulSeeker.EditorTools
 
             var end = MakePanel<EndPanel>(root.transform, "Ending", new Vector2(1.15f, .78f), out c);
             Label(c, "Title", "Your soul is whole", new Vector3(0, .29f, 0), .08f); Label(c, "Names", "Made by Abdul Hadi, Faisal and Hassan", new Vector3(0, -.255f, 0), .034f, soul);
-            Label(c, "Credits", "Boss: Kuero by Diddy_Blud_117 on Sketchfab, CC BY 4.0, changed\nAnimations and Husk body: Quaternius, CC0", new Vector3(0, -.325f, 0), .022f);
+            Label(c, "Credits", "Boss: Kuero by Diddy_Blud_117 on Sketchfab, CC BY 4.0, changed\nKing: \"Assassins Creed Altair\" by milo.melton on Sketchfab, CC BY 4.0, changed\nAnimations and Husk body: Quaternius, CC0", new Vector3(0, -.332f, 0), .02f);
             Label(c, "Story", "Colour came back to Asmaan that morning.\nThe Husks woke, one by one, and looked at their hands.\nI did not tell them what those hands had done.\nA king carries that alone.", new Vector3(0, .075f, 0), .034f);
             var score = Label(c, "Score", "", new Vector3(0, -.075f, 0), .046f); var again = MakeButton(c, "Return to start", new Vector3(0, -.165f, 0), wide);
-            Set(end, "_buttons", new[] { again }); Set(end, "_again", again); Set(end, "_score", score); Set(end, "_progress", progress); Set(end, "_firstScene", "10_Level1");
+            Set(end, "_buttons", new[] { again }); Set(end, "_again", again); Set(end, "_score", score); Set(end, "_progress", progress); Set(end, "_firstScene", StoryScene);
             Save(root, "Panels");
         }
     }

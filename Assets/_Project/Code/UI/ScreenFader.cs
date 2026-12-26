@@ -13,7 +13,9 @@ namespace SoulSeeker
         private static readonly int VignetteId = Shader.PropertyToID("_Vignette");
         private static readonly int SoulId = Shader.PropertyToID("_Soul");
         private static readonly int BeatId = Shader.PropertyToID("_Beat");
+        private static readonly int ColourId = Shader.PropertyToID("_FadeColour");
         private MaterialPropertyBlock _block;
+        private Color _colour = Color.white;
         private float _fade, _from, _to, _time, _duration, _hurt, _vignette, _vignetteTarget, _soul, _beat, _dying;
 
         private void Awake() { _block = new MaterialPropertyBlock(); Push(); }
@@ -30,6 +32,8 @@ namespace SoulSeeker
         }
 
         public void Fade(float from, float to, float seconds) { _from = from; _to = to; _duration = seconds; _time = 0f; _fade = from; Push(); }
+        /// White in the levels, black between the scenes of the story.
+        public void SetColour(Color colour) => _colour = colour;
         public float Vignette => _vignette;
         /// Blue energy over the whole view.
         public void SetSoul(float amount) => _soul = amount;
@@ -53,7 +57,7 @@ namespace SoulSeeker
             bool visible = _fade > 0.001f || _hurt > 0.001f || _vignette > 0.001f || _soul > 0.001f || _beat > 0.001f || _dying > 0.001f;
             if (_quad.enabled != visible) _quad.enabled = visible;   // costs nothing when idle
             if (!visible) return;
-            _block.SetFloat(FadeId, _fade); _block.SetFloat(HurtId, Mathf.Max(_hurt, _dying)); _block.SetFloat(SoulId, _soul); _block.SetFloat(BeatId, _beat); _block.SetFloat(VignetteId, _vignette);
+            _block.SetFloat(FadeId, _fade); _block.SetColor(ColourId, _colour); _block.SetFloat(HurtId, Mathf.Max(_hurt, _dying)); _block.SetFloat(SoulId, _soul); _block.SetFloat(BeatId, _beat); _block.SetFloat(VignetteId, _vignette);
             _quad.SetPropertyBlock(_block);
         }
     }

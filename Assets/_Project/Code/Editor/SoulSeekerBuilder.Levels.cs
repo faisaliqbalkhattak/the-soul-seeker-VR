@@ -48,7 +48,7 @@ namespace SoulSeeker.EditorTools
                 source = "Assets/Scenes/Level2_AshenGrove.unity", name = "20_Level2", next = "30_Throne", entryLevel = 2,
                 cards = new[]
                 {
-                    Thought("The Grove. I planted these trees.\nSarab burned them white.", TutorialCards.Cue.Start),
+                    Thought("The Grove. I planted these trees.\nMorgat burned them white.", TutorialCards.Cue.Start),
                     Thought("I remember their names now.\nEvery soldier I have cut down today.", TutorialCards.Cue.FragmentTaken),
                     Card("You remember your spear\nPress Y to change weapon", TutorialCards.Cue.Start, TutorialCards.Cue.PanelOpened)
                 },
@@ -67,7 +67,7 @@ namespace SoulSeeker.EditorTools
                 cards = new[]
                 {
                     Thought("The Citadel. He built it\nfrom what was left of my palace.", TutorialCards.Cue.Start),
-                    Thought("Sarab. You are wearing my crown.", TutorialCards.Cue.BossNear),
+                    Thought("Morgat. Brother.\nYou are wearing my crown.", TutorialCards.Cue.BossNear),
                     Thought("Whole. After all this, whole.", TutorialCards.Cue.FragmentTaken)
                 },
                 islands = new[]
@@ -84,7 +84,7 @@ namespace SoulSeeker.EditorTools
             var plans = Plans();
             foreach (var p in plans) BuildLevel(p);
             // Our levels are what gets built. The team's own entries stay in the list, switched off.
-            var ours = plans.Select(p => Root + "Scenes/" + p.name + ".unity").ToList();
+            var ours = new[] { Root + "Scenes/" + StoryScene + ".unity" }.Concat(plans.Select(p => Root + "Scenes/" + p.name + ".unity")).Where(File.Exists).ToList();
             var list = ours.Select(p => new EditorBuildSettingsScene(p, true)).ToList();
             list.AddRange(EditorBuildSettings.scenes.Where(s => !ours.Contains(s.path) && File.Exists(s.path)).Select(s => new EditorBuildSettingsScene(s.path, false)));
             EditorBuildSettings.scenes = list.ToArray();
@@ -120,13 +120,11 @@ namespace SoulSeeker.EditorTools
             Set(flow, "_endPanel", plan.next == "" ? panels.GetComponentInChildren<EndPanel>(true) : null);
 
             var fragment = FreeSpirit(plan.islands.Last().name, islands.Last(), flow, logic);
-            var waiting = new List<Behaviour> { islands[0] };
             foreach (bool thoughts in new[] { false, true })
             {
                 var list = plan.cards.Where(k => k.seconds > 0 == thoughts).ToArray();
-                if (list.Length > 0) waiting.Add(MakeCards(logic, fragment, panels.GetComponentInChildren<WeaponPanel>(true), list, thoughts));
+                if (list.Length > 0) MakeCards(logic, fragment, panels.GetComponentInChildren<WeaponPanel>(true), list, thoughts);
             }
-            if (plan.entryLevel == 1) Set(panels.GetComponentInChildren<MenuPanel>(true), "_waitForBegin", waiting.ToArray());
 
             var wind = new GameObject("Wind").AddComponent<AudioSource>(); wind.transform.SetParent(logic);
             wind.clip = Clip("Wind"); wind.loop = true; wind.volume = .18f;

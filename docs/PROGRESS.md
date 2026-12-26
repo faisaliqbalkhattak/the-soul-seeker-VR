@@ -1,13 +1,26 @@
 # Progress
 
-**Read this, then `PLAN.md`.** Last session: Fri 25 Dec 2026, evening. The game now runs in the team's Unity version, **6000.3.21f1**, and has the changes Abdul Hadi asked for after playing it.
+**Read this, then `PLAN.md`.** Last session: Sat 26 Dec 2026. The game has an opening story. It runs in the team's Unity version, **6000.3.21f1**.
+
+## The opening story (26 Dec)
+
+Scene `05_Story`, built by `Soul Seeker/Steps/9b Story scene`. It is now the first scene of the game and holds the start menu. **Begin** plays the story, then Level 1 starts.
+
+- Six parts, about 2 minutes 10 seconds: war, peace, dungeon, betrayal, last moment, rise. The player watches from one spot per scene and becomes the king in Level 1.
+- **Skip:** hold the trigger (left mouse button) for 1.2 seconds.
+- All texts and their times: `Data/Story.asset`, set in `StoryTexts()` in `SoulSeekerBuilder.Story.cs`. Subtitles, music and sounds, no voices.
+- The boss is now called **Morgat**, the king's brother. Files and prefabs keep the old name `Sarab`.
+- Comfort: the scenery shakes, never the view or the floor. The player is only moved in the dark.
+- Without the King and Kuero models, plain stand-in figures play the roles, so the scene also works in a fresh clone.
+- `StoryDirector` runs the parts, `StoryActor` plays clips without an animator controller, `SoulFlow` draws the soul pieces.
+
+![The dungeon and the betrayal](screenshots/story.jpg)
 
 ## The king (26 Dec)
 
 - `tools/blender/rig_king.py` rigs and weights the king: 66 bones, 22,928 triangles, at most 4 bones per vertex. Step `Soul Seeker/Steps/King` builds `Prefabs/King.prefab`.
-- `RobeFollow` moves his robe and scabbard after the animation. Checked in the editor with 13 clips of the animation library, not yet in Play Mode or on a headset.
+- `RobeFollow` moves his robe and scabbard after the animation.
 - The model stays out of the repository (the character belongs to Ubisoft). Files: `D:\Unity\VR Project\Character\King`.
-- Next: the story scene.
 
 ## Changes after the first play test (these replace the older rules in GAME_DESIGN.md)
 
@@ -30,7 +43,7 @@ Numbers: `PlayerTuning`, `WeaponData` and `EnemyData`, set in the builder. Tests
 
 ## How to try it
 
-1. Open `Assets/_Project/Scenes/10_Level1.unity` and press Play.
+1. Open `Assets/_Project/Scenes/05_Story.unity` and press Play. To go straight into a fight, open `10_Level1` instead.
 2. Without a headset, click the Game view to play with **mouse and keyboard**:
 
 | Key | Does |

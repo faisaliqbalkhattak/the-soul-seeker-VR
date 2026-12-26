@@ -59,3 +59,30 @@ def thump(T,at,f): u=np.maximum(0,T-at); return (T>=at)*np.sin(2*np.pi*(f*u+3*(1
 T=t(.55); save('Heartbeat',thump(T,0,48)+.7*thump(T,.2,42),.9)
 T=t(3); ph=2*np.pi*np.cumsum(180+420*(T/3)**2)/R; save('SoulCharge',(np.sin(ph)+.6*np.sin(1.5*ph)+.35*np.sin(2.01*ph))*(.7+.3*np.sin(2*np.pi*(3+5*T/3)*T))*np.minimum(1,T/1.2)*np.minimum(1,(3-T)/.4),.55)
 T=t(.16); save('Step',noise(len(T),80,900)*env(len(T),.004,.035)+.8*np.sin(2*np.pi*70*T)*env(len(T),.002,.03),.6)
+
+# ---- the opening story: its own loop, a low rumble and the distant voices of the people
+rng=np.random.default_rng(23); T=48.; N=int(T*R); song=np.zeros(N)
+def place(at,x):
+    i=int(at*R); np.add.at(song,np.arange(i,i+len(x))%N,x)
+def note(m): return 440*2**((m-69)/12)
+def pad(m,s,a):                                             # soft strings: a few falling harmonics, slowly swelling, slightly out of tune
+    u=np.arange(int((s+2.5)*R))/R; e=np.minimum(1,u/1.6)*np.minimum(1,np.maximum(0,(s+2.5-u)/2.5)); f=note(m)
+    return a*e*sum(np.sin(2*np.pi*f*d*k*u+rng.uniform(0,6)+.25*np.sin(2*np.pi*4.6*u))/k**1.9 for d in (.997,1.003) for k in range(1,6))
+def piano(m,a):
+    u=np.arange(int(3.2*R))/R; f=note(m); return a*np.minimum(1,u/.004)*sum(np.sin(2*np.pi*f*k*(1+.0004*k*k)*u)*np.exp(-u*(1.1+.9*k))/k**1.4 for k in range(1,7))
+chords=[(38,[50,57,62,65]),(34,[53,58,62,65]),(41,[53,57,60,65]),(36,[52,55,60,64]),(43,[50,55,58,62]),(38,[50,57,62,65]),(33,[52,57,61,64]),(38,[50,57,62,65])]
+melody=[[(0,74),(2,77),(4,76)],[(0,74),(3,72),(4.5,70)],[(0,72),(2,77),(4,81)],[(0,79),(3,76)],[(0,74),(1.5,79),(4,77)],[(0,77),(2,74),(4,69)],[(0,73),(2,76),(4,81)],[(0,74),(3.5,69)]]
+for i,(bass,ch) in enumerate(chords):
+    place(i*6,pad(bass,6,.9))
+    for m in ch: place(i*6,pad(m,6,.24))
+    for k in range(8): place(i*6+k*.75,piano(ch[[0,1,2,3,2,1,3,2][k]]+(12 if k%4==3 else 0),.16))
+    for at,m in melody[i]: place(i*6+at,piano(m,.42))
+tail=rng.standard_normal(N)*np.exp(-np.arange(N)/R/.75); tail[int(4*R):]=0
+wet=np.fft.irfft(np.fft.rfft(song)*np.fft.rfft(tail),N); song=song/abs(song).max()+.45*wet/abs(wet).max()
+save('Music_Story',song,.8,True)
+T=6.; N=int(T*R); t=np.arange(N)/R; save('Rumble',air(28,90)+.35*air(70,240)*(.6+.4*np.sin(2*np.pi*3/T*t)),.85,True)
+T=7.; N=int(T*R); t=np.arange(N)/R; crowd=np.zeros(N)
+for i in range(16):                                         # many far voices, each a falling "ah"
+    at=rng.uniform(0,4.6); u=np.maximum(0,t-at); L=rng.uniform(1.1,2.2); f=rng.uniform(260,620)*(1+.16*np.exp(-u/.18)-.22*u/L); ph=2*np.pi*np.cumsum(f*(1+.012*np.sin(2*np.pi*5.5*u)))/R
+    e=(t>=at)*np.sin(np.pi*np.clip(u/L,0,1))**1.2; crowd+=rng.uniform(.4,1)*e*sum(np.sin(k*ph)*np.exp(-((k*f-900)/700)**2) for k in range(1,6))
+tail=rng.standard_normal(N)*np.exp(-t/.9); wet=np.fft.irfft(np.fft.rfft(crowd)*np.fft.rfft(tail),N); save('Voices',.25*crowd/abs(crowd).max()+wet/abs(wet).max(),.6)

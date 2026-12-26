@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SoulSeeker.EditorTools
 {
-    /// The last arena, put together from the team's own pieces: a small gate island and Sarab's throne island under a dark sky.
+    /// The last arena, put together from the team's own pieces: a small gate island and Morgat's throne island under a dark sky.
     public static partial class SoulSeekerBuilder
     {
         private static Transform Piece(Transform parent, string prefab, Vector3 pos, float yaw = 0f, float scale = 1f, Vector3 tilt = default)

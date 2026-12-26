@@ -1,0 +1,163 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df26cdab666cba04e8fe6dd2dd62fa12, type: 3}
+  m_Name: Story
+  m_EditorClassIdentifier: Assembly-CSharp::SoulSeeker.StoryData
+  parts:
+  - name: War
+    lines:
+    - speaker: 0
+      text: Three years of war.
+      seconds: 3
+    - speaker: 0
+      text: 'It took my father.
+
+        It took my mother.'
+      seconds: 4.2
+    - speaker: 0
+      text: 'It took the one I loved.
+
+        She died protecting me.'
+      seconds: 5.2
+    - speaker: 0
+      text: 'And when they raised a blade over my brother,
+
+        something in
+        me woke.'
+      seconds: 4.4
+    - speaker: 0
+      text: 'My soul.
+
+        One strike ended the war.'
+      seconds: 4.2
+  - name: Peace
+    lines:
+    - speaker: 0
+      text: 'That power frightened me. I hid it away,
+
+        and together we rebuilt
+        the kingdom.'
+      seconds: 5
+    - speaker: 2
+      text: 'A power that is hidden rots, brother.
+
+        Use it. Make our kingdom
+        strong.'
+      seconds: 5
+    - speaker: 1
+      text: 'No one raises a sword against us.
+
+        It would only make us greedy
+        for more.'
+      seconds: 5
+    - speaker: 0
+      text: He never agreed.
+      seconds: 3.2
+  - name: Dungeon
+    lines:
+    - speaker: 3
+      text: 'My king! We found her body in the dungeon.
+
+        Your soul can bring
+        her back.'
+      seconds: 5
+    - speaker: 0
+      text: I ran. I did not think. I only ran.
+      seconds: 5
+    - speaker: 1
+      text: 'You are here...
+
+        You are really here.'
+      seconds: 3.4
+    - speaker: 1
+      text: 'This sign... my soul...
+
+        It is pulling it out of me!'
+      seconds: 4.4
+    - speaker: 1
+      text: Morgat? Brother... why?
+      seconds: 4
+    - speaker: 2
+      text: 'What needs to be done must be done.
+
+        You will understand.'
+      seconds: 4.8
+  - name: Betrayal
+    lines:
+    - speaker: 1
+      text: YOU WORE HER FACE!
+      seconds: 4.8
+    - speaker: 2
+      text: It is too much! I cannot hold it!
+      seconds: 4
+    - speaker: 2
+      text: Then I break it in three, and cage every piece.
+      seconds: 4.6
+    - speaker: 0
+      text: 'Even caged, my soul tore the city
+
+        out of the earth.'
+      seconds: 5
+    - speaker: 0
+      text: 'And it made Morgat, and all who follow him,
+
+        stronger.'
+      seconds: 4.4
+  - name: Last moment
+    lines:
+    - speaker: 0
+      text: So this is how I end.
+      seconds: 3.4
+    - speaker: 0
+      text: 'My brother.
+
+        All the good days we had.'
+      seconds: 3.6
+    - speaker: 0
+      text: And her. He used even her memory.
+      seconds: 3.8
+    - speaker: 0
+      text: 'But... those voices.
+
+        My people are screaming.'
+      seconds: 4.2
+    - speaker: 0
+      text: 'They are asking where their king is.
+
+        And I lie here with my
+        own grief.'
+      seconds: 4.4
+    - speaker: 0
+      text: 'You two do not matter now.
+
+        They do.'
+      seconds: 3.6
+  - name: Rise
+    lines:
+    - speaker: 0
+      text: 'No soul. No strength.
+
+        Only a promise.'
+      seconds: 3.6
+    - speaker: 0
+      text: 'For my people. For everyone
+
+        who brought me this far.'
+      seconds: 4.4
+    - speaker: 0
+      text: 'What needs to be done,
+
+        I will do.'
+      seconds: 3.8
+  fade: 0.7
+  skipHold: 1.2
+  shake: 0.05

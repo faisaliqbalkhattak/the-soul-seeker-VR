@@ -1,6 +1,6 @@
 Shader "SoulSeeker/EyeOverlay"
 {
-    Properties { _Fade("Fade",Range(0,1))=0 _Hurt("Hurt",Range(0,1))=0 _Vignette("Vignette",Range(0,1))=0 _Soul("Soul energy",Range(0,1))=0 _Beat("Soul pulse",Range(0,1))=0 }
+    Properties { _Fade("Fade",Range(0,1))=0 _Hurt("Hurt",Range(0,1))=0 _Vignette("Vignette",Range(0,1))=0 _Soul("Soul energy",Range(0,1))=0 _Beat("Soul pulse",Range(0,1))=0 _FadeColour("Fade colour",Color)=(1,1,1,1) }
     SubShader
     {
         Tags { "RenderType"="Transparent" "Queue"="Overlay" "RenderPipeline"="UniversalPipeline" }
@@ -13,7 +13,7 @@ Shader "SoulSeeker/EyeOverlay"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            float _Fade, _Hurt, _Vignette, _Soul, _Beat;
+            float _Fade, _Hurt, _Vignette, _Soul, _Beat; half4 _FadeColour;
             CBUFFER_END
             struct A { float4 pos:POSITION; float2 uv:TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
@@ -30,7 +30,7 @@ Shader "SoulSeeker/EyeOverlay"
                 c.rgb = lerp(c.rgb, half3(0.25,0.72,1), step(0.001, beat));
                 c.a = max(c.a, beat);
                 c = lerp(c, half4(lerp(half3(0.8,0.95,1), half3(0.25,0.72,1), saturate(r)), 1), _Soul);
-                c = lerp(c, half4(1,1,1,1), _Fade);
+                c = lerp(c, half4(_FadeColour.rgb,1), _Fade);
                 return c;
             }
             ENDHLSL
