@@ -6,13 +6,14 @@
 
 Scene `05_Story`, built by `Soul Seeker/Steps/9b Story scene`. It is now the first scene of the game and holds the start menu. **Begin** plays the story, then Level 1 starts.
 
-- Six parts, about 2 minutes 10 seconds: war, peace, dungeon, betrayal, last moment, rise. The player watches from one spot per scene and becomes the king in Level 1.
+- The texts are Abdul Hadi's own (26 Dec, evening). Long texts are split into pages, and the action waits for the words.
+- Six parts, about 4 minutes 50 seconds: war, peace, dungeon, betrayal, last moment, rise. The player watches from one spot per scene and becomes the king in Level 1.
 - **Skip:** hold the trigger (left mouse button) for 1.2 seconds.
-- All texts and their times: `Data/Story.asset`, set in `StoryTexts()` in `SoulSeekerBuilder.Story.cs`. Subtitles, music and sounds, no voices.
+- All texts and their times: `Data/Story.asset`, set in `StoryTexts()` (reading speed: `lettersPerSecond`) in `SoulSeekerBuilder.Story.cs`. Subtitles, music and sounds, no voices.
 - The boss is now called **Morgat**, the king's brother. Files and prefabs keep the old name `Sarab`.
 - Comfort: the scenery shakes, never the view or the floor. The player is only moved in the dark.
 - Without the King and Kuero models, plain stand-in figures play the roles, so the scene also works in a fresh clone.
-- The loved one (pink) and the mother (green) use `Woman.fbx`, made by `tools/blender/make_woman.py`. The father (gold) and the follower (purple) use the Husk body. All have the facets of the red enemies.
+- The loved one (pink) and the mother (green) use `Woman.fbx`, made by `tools/blender/make_woman.py`. The father (gold) the follower (purple) and the enemy king (dark red, golden crown) use the Husk body. All have the facets of the red enemies.
 - `StoryDirector` runs the parts, `StoryActor` plays clips without an animator controller, `SoulFlow` draws the soul pieces.
 
 ![The war and the dungeon](screenshots/story.jpg)

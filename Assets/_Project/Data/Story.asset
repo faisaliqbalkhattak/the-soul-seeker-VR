@@ -16,148 +16,290 @@ MonoBehaviour:
   - name: War
     lines:
     - speaker: 0
-      text: Three years of war.
-      seconds: 3
-    - speaker: 0
-      text: 'It took my father.
+      pages:
+      - 'The war had been going on for
 
-        It took my mother.'
-      seconds: 4.2
+        3 long and arduous years.'
     - speaker: 0
-      text: 'It took the one I loved.
+      pages:
+      - 'We were defeated in the war, and
 
-        She died protecting me.'
-      seconds: 5.2
+        were ambushed by the enemy.'
+      - 'My father and mother were killed. I watched
+
+        both of them die, while
+        being held down.'
     - speaker: 0
-      text: 'And when they raised a blade over my brother,
+      pages:
+      - 'My wife came to my aid, but she was
 
-        something in
-        me woke.'
-      seconds: 4.4
+        also murdered right in front
+        of me.'
     - speaker: 0
-      text: 'My soul.
+      pages:
+      - 'When I had lost all hope in that bloodshed,
 
-        One strike ended the war.'
-      seconds: 4.2
+        my brother broke into
+        the throne room.'
+      - 'Even in the face of despair, he
+
+        persevered, fought and bled, taking
+
+        out
+        3 enemies, before being held down.'
+      - 'Then the enemy king came to me,
+
+        and told me to see what happens
+
+        to
+        the people who disobey him.'
+      - 'Then he began torturing my brother, and putting
+
+        scars on his face.
+        My brother screamed.'
+    - speaker: 0
+      pages:
+      - 'Hearing the scream, I felt a primal
+
+        feeling surge inside of me.'
+      - 'I grabbed my sword, my soul began to seep out
+
+        of my body, filled
+        with rage and revenge.'
+      - 'I slashed my soul, ending
+
+        the enemies and the war.'
   - name: Peace
     lines:
     - speaker: 0
-      text: 'That power frightened me. I hid it away,
+      pages:
+      - 'That feeling, and that power, that feeling
 
-        and together we rebuilt
-        the kingdom.'
-      seconds: 5
+        of revenge. They were
+        not in my nature,
+
+        they had no use in the times of peace,'
+      - 'so I buried them with the memory of my
+
+        wife, my parents and that
+        torture.'
+      - 'And focused on my responsibility,
+
+        the kingdom. We built it together!'
     - speaker: 2
-      text: 'A power that is hidden rots, brother.
+      pages:
+      - 'Brother, you must listen to me.
 
-        Use it. Make our kingdom
-        strong.'
-      seconds: 5
+        Your power, that power, it ended
+
+        the
+        war and defeated the enemies.'
+      - 'We must not conceal it. Use it, show the
+
+        world, so that no one
+        ever rises against us.'
     - speaker: 1
-      text: 'No one raises a sword against us.
+      pages:
+      - 'Brother, you must understand that we
 
-        It would only make us greedy
-        for more.'
-      seconds: 5
+        have no need of that power
+        now.'
+      - 'It defies these peaceful times, and that
+
+        violence must not be brought
+        again.'
     - speaker: 0
-      text: He never agreed.
-      seconds: 3.2
+      pages:
+      - 'He didn''t agree, and left. But I believed
+
+        that he would come around
+        to understand.'
   - name: Dungeon
     lines:
     - speaker: 3
-      text: 'My king! We found her body in the dungeon.
+      pages:
+      - 'My king! You must hear this. Your wife... we
 
-        Your soul can bring
-        her back.'
-      seconds: 5
+        have found her body,
+        she is still breathing.'
+      - 'She calls for you, maybe
+
+        you can finally save her.'
     - speaker: 0
-      text: I ran. I did not think. I only ran.
-      seconds: 5
-    - speaker: 1
-      text: 'You are here...
+      pages:
+      - 'Hearing those words, my soul
 
-        You are really here.'
-      seconds: 3.4
-    - speaker: 1
-      text: 'This sign... my soul...
+        screamed, and my body moved.'
+      - 'The grave that I carried with me all this time,
 
-        It is pulling it out of me!'
-      seconds: 4.4
+        just the thought
+        that it could all be a lie,'
+      - that sweet thought moved my very existence.
+    - speaker: 0
+      pages:
+      - 'I reached her lying body, looking at me. I
+
+        reached out for her,
+        touched her face,'
+      - 'and began pouring my soul into her to
+
+        give her life, to hear her
+        words.'
+    - speaker: 0
+      pages:
+      - 'But she never spoke, and I couldn''t
+
+        stop my soul from going into
+        her.'
     - speaker: 1
-      text: Morgat? Brother... why?
-      seconds: 4
+      pages:
+      - Morgat?? Brother?? What is happening?
     - speaker: 2
-      text: 'What needs to be done must be done.
+      pages:
+      - 'My brother, know that I love
 
-        You will understand.'
-      seconds: 4.8
+        you, but our views diverged.'
+      - 'You got too used to this peace, just like
+
+        father, and I can''t
+        let you ruin this gift.'
+      - 'I did what needed to be done,
+
+        you''ll understand soon.'
   - name: Betrayal
     lines:
     - speaker: 1
-      text: YOU WORE HER FACE!
-      seconds: 4.8
-    - speaker: 2
-      text: It is too much! I cannot hold it!
-      seconds: 4
-    - speaker: 2
-      text: Then I break it in three, and cage every piece.
-      seconds: 4.6
-    - speaker: 0
-      text: 'Even caged, my soul tore the city
+      pages:
+      - 'You... You... brother, you tainted
 
-        out of the earth.'
-      seconds: 5
-    - speaker: 0
-      text: 'And it made Morgat, and all who follow him,
+        her memory, her grave, this
+        lie.'
+      - 'BROTHER, you want this power so much, I''ll show
 
-        stronger.'
-      seconds: 4.4
+        you my true wrath,
+        take it all, and DIE.'
+      - 'Go to the grave from where
+
+        you brought her back.'
+    - speaker: 2
+      pages:
+      - 'Brother, at this rate you''ll
+
+        exhaust yourself, STOP.'
+      - 'Damn, it''s too much, the
+
+        ritual won''t hold all of it.'
+    - speaker: 2
+      pages:
+      - 'Brother, you leave me no choice. What I
+
+        am fighting for is bigger
+        than us,
+
+        brother, it is bigger than our family.'
+      - 'I must divide your soul and cage those
+
+        chunks, utilizing each of
+        them separately.'
+      - 'Goodbye, brother! May we
+
+        meet in the afterlife.'
+    - speaker: 0
+      pages:
+      - 'The city, I can hear the rumbling. Looks
+
+        like I unleashed the power
+        again.'
+      - 'These screams of my soul are
+
+        tearing the city down.'
+    - speaker: 0
+      pages:
+      - 'I was never fit to be the king. Building
+
+        lies around myself, and
+        believing them.'
+      - This is what I deserve.
   - name: Last moment
     lines:
     - speaker: 0
-      text: So this is how I end.
-      seconds: 3.4
-    - speaker: 0
-      text: 'My brother.
+      pages:
+      - 'So this is how it all goes down.
 
-        All the good days we had.'
-      seconds: 3.6
+        What my life amounts to?'
     - speaker: 0
-      text: And her. He used even her memory.
-      seconds: 3.8
-    - speaker: 0
-      text: 'But... those voices.
+      pages:
+      - 'Brother... Did you not remember the
 
-        My people are screaming.'
-      seconds: 4.2
-    - speaker: 0
-      text: 'They are asking where their king is.
+        times we had? Did they not
+        stop you
 
-        And I lie here with my
-        own grief.'
-      seconds: 4.4
+        from committing such actions?'
     - speaker: 0
-      text: 'You two do not matter now.
+      pages:
+      - 'You tainted her memory, using her
 
-        They do.'
-      seconds: 3.6
+        against me, making me hate her
+
+        grave
+        that I buried so deep.'
+    - speaker: 0
+      pages:
+      - 'These screams, the screams of my soul.
+
+        Wait... THEY... THEY ARE
+        NOT...'
+      - 'THEY ARE THE SCREAMS OF THE
+
+        PEOPLE OF THE KINGDOM.'
+      - 'The ones that my father fought for, the ones
+
+        my mother and wife
+        gave their lives for,'
+      - 'and the ones that my brother
+
+        took the scars for.'
+    - speaker: 0
+      pages:
+      - 'All of that war, those deaths, those
+
+        scars, and us building this
+        kingdom,'
+      - 'it was not for this moment, not for
+
+        these screams. I won''t allow
+        it.'
+    - speaker: 0
+      pages:
+      - 'I was too self-obsessed. All of those moments
+
+        and the past are
+        nothing if they lead to this.'
+      - 'I must not let it lead to this. I will
+
+        fight, for the past and
+        for the kingdom.'
   - name: Rise
     lines:
     - speaker: 0
-      text: 'No soul. No strength.
+      pages:
+      - 'My soul, some of it is coming back. I feel weak,
 
-        Only a promise.'
-      seconds: 3.6
+        but none of it
+        matters, I will still fight.'
     - speaker: 0
-      text: 'For my people. For everyone
+      pages:
+      - 'For my people, for my past. You were
 
-        who brought me this far.'
-      seconds: 4.4
+        right, all of this is bigger
+        than us,'
+      - so I must also do what needs to be done.
     - speaker: 0
-      text: 'What needs to be done,
-
-        I will do.'
-      seconds: 3.8
+      pages:
+      - End this suffering, once and for all.
+  lettersPerSecond: 17
+  pagePause: 0.7
+  shortestPage: 2.4
   fade: 0.7
   skipHold: 1.2
   shake: 0.05

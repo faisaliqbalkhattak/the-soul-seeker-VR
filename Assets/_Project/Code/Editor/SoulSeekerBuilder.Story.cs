@@ -14,19 +14,60 @@ namespace SoulSeeker.EditorTools
         private static StoryData StoryTexts()
         {
             var d = CreateOrLoad<StoryData>(Root + "Data/Story.asset");
-            StoryData.Line L(float s, string text, StoryData.Speaker who = StoryData.Speaker.Thought) => new StoryData.Line { seconds = s, text = text, speaker = who };
+            StoryData.Line L(StoryData.Speaker who, params string[] pages) => new StoryData.Line { speaker = who, pages = pages.Select(p => Wrap(p, 46)).ToArray() };
             StoryData.Part P(string n, params StoryData.Line[] l) => new StoryData.Part { name = n, lines = l };
-            const StoryData.Speaker King = StoryData.Speaker.King, Morgat = StoryData.Speaker.Morgat, Follower = StoryData.Speaker.Follower;
             d.parts = new[]
             {
-                P("War", L(3f, "Three years of war."), L(4.2f, "It took my father.\nIt took my mother."), L(5.2f, "It took the one I loved.\nShe died protecting me."), L(4.4f, "And when they raised a blade over my brother,\nsomething in me woke."), L(4.2f, "My soul.\nOne strike ended the war.")),
-                P("Peace", L(5f, "That power frightened me. I hid it away,\nand together we rebuilt the kingdom."), L(5f, "A power that is hidden rots, brother.\nUse it. Make our kingdom strong.", Morgat), L(5f, "No one raises a sword against us.\nIt would only make us greedy for more.", King), L(3.2f, "He never agreed.")),
-                P("Dungeon", L(5f, "My king! We found her body in the dungeon.\nYour soul can bring her back.", Follower), L(5f, "I ran. I did not think. I only ran."), L(3.4f, "You are here...\nYou are really here.", King), L(4.4f, "This sign... my soul...\nIt is pulling it out of me!", King), L(4f, "Morgat? Brother... why?", King), L(4.8f, "What needs to be done must be done.\nYou will understand.", Morgat)),
-                P("Betrayal", L(4.8f, "YOU WORE HER FACE!", King), L(4f, "It is too much! I cannot hold it!", Morgat), L(4.6f, "Then I break it in three, and cage every piece.", Morgat), L(5f, "Even caged, my soul tore the city\nout of the earth."), L(4.4f, "And it made Morgat, and all who follow him,\nstronger.")),
-                P("Last moment", L(3.4f, "So this is how I end."), L(3.6f, "My brother.\nAll the good days we had."), L(3.8f, "And her. He used even her memory."), L(4.2f, "But... those voices.\nMy people are screaming."), L(4.4f, "They are asking where their king is.\nAnd I lie here with my own grief."), L(3.6f, "You two do not matter now.\nThey do.")),
-                P("Rise", L(3.6f, "No soul. No strength.\nOnly a promise."), L(4.4f, "For my people. For everyone\nwho brought me this far."), L(3.8f, "What needs to be done,\nI will do."))
+                P("War",
+                    L(StoryData.Speaker.Thought, "The war had been going on for 3 long and arduous years."),
+                    L(StoryData.Speaker.Thought, "We were defeated in the war, and were ambushed by the enemy.", "My father and mother were killed. I watched both of them die, while being held down."),
+                    L(StoryData.Speaker.Thought, "My wife came to my aid, but she was also murdered right in front of me."),
+                    L(StoryData.Speaker.Thought, "When I had lost all hope in that bloodshed, my brother broke into the throne room.", "Even in the face of despair, he persevered, fought and bled, taking out 3 enemies, before being held down.", "Then the enemy king came to me, and told me to see what happens to the people who disobey him.", "Then he began torturing my brother, and putting scars on his face. My brother screamed."),
+                    L(StoryData.Speaker.Thought, "Hearing the scream, I felt a primal feeling surge inside of me.", "I grabbed my sword, my soul began to seep out of my body, filled with rage and revenge.", "I slashed my soul, ending the enemies and the war.")),
+                P("Peace",
+                    L(StoryData.Speaker.Thought, "That feeling, and that power, that feeling of revenge. They were not in my nature, they had no use in the times of peace,", "so I buried them with the memory of my wife, my parents and that torture.", "And focused on my responsibility, the kingdom. We built it together!"),
+                    L(StoryData.Speaker.Morgat, "Brother, you must listen to me. Your power, that power, it ended the war and defeated the enemies.", "We must not conceal it. Use it, show the world, so that no one ever rises against us."),
+                    L(StoryData.Speaker.King, "Brother, you must understand that we have no need of that power now.", "It defies these peaceful times, and that violence must not be brought again."),
+                    L(StoryData.Speaker.Thought, "He didn't agree, and left. But I believed that he would come around to understand.")),
+                P("Dungeon",
+                    L(StoryData.Speaker.Follower, "My king! You must hear this. Your wife... we have found her body, she is still breathing.", "She calls for you, maybe you can finally save her."),
+                    L(StoryData.Speaker.Thought, "Hearing those words, my soul screamed, and my body moved.", "The grave that I carried with me all this time, just the thought that it could all be a lie,", "that sweet thought moved my very existence."),
+                    L(StoryData.Speaker.Thought, "I reached her lying body, looking at me. I reached out for her, touched her face,", "and began pouring my soul into her to give her life, to hear her words."),
+                    L(StoryData.Speaker.Thought, "But she never spoke, and I couldn't stop my soul from going into her."),
+                    L(StoryData.Speaker.King, "Morgat?? Brother?? What is happening?"),
+                    L(StoryData.Speaker.Morgat, "My brother, know that I love you, but our views diverged.", "You got too used to this peace, just like father, and I can't let you ruin this gift.", "I did what needed to be done, you'll understand soon.")),
+                P("Betrayal",
+                    L(StoryData.Speaker.King, "You... You... brother, you tainted her memory, her grave, this lie.", "BROTHER, you want this power so much, I'll show you my true wrath, take it all, and DIE.", "Go to the grave from where you brought her back."),
+                    L(StoryData.Speaker.Morgat, "Brother, at this rate you'll exhaust yourself, STOP.", "Damn, it's too much, the ritual won't hold all of it."),
+                    L(StoryData.Speaker.Morgat, "Brother, you leave me no choice. What I am fighting for is bigger than us, brother, it is bigger than our family.", "I must divide your soul and cage those chunks, utilizing each of them separately.", "Goodbye, brother! May we meet in the afterlife."),
+                    L(StoryData.Speaker.Thought, "The city, I can hear the rumbling. Looks like I unleashed the power again.", "These screams of my soul are tearing the city down."),
+                    L(StoryData.Speaker.Thought, "I was never fit to be the king. Building lies around myself, and believing them.", "This is what I deserve.")),
+                P("Last moment",
+                    L(StoryData.Speaker.Thought, "So this is how it all goes down. What my life amounts to?"),
+                    L(StoryData.Speaker.Thought, "Brother... Did you not remember the times we had? Did they not stop you from committing such actions?"),
+                    L(StoryData.Speaker.Thought, "You tainted her memory, using her against me, making me hate her grave that I buried so deep."),
+                    L(StoryData.Speaker.Thought, "These screams, the screams of my soul. Wait... THEY... THEY ARE NOT...", "THEY ARE THE SCREAMS OF THE PEOPLE OF THE KINGDOM.", "The ones that my father fought for, the ones my mother and wife gave their lives for,", "and the ones that my brother took the scars for."),
+                    L(StoryData.Speaker.Thought, "All of that war, those deaths, those scars, and us building this kingdom,", "it was not for this moment, not for these screams. I won't allow it."),
+                    L(StoryData.Speaker.Thought, "I was too self-obsessed. All of those moments and the past are nothing if they lead to this.", "I must not let it lead to this. I will fight, for the past and for the kingdom.")),
+                P("Rise",
+                    L(StoryData.Speaker.Thought, "My soul, some of it is coming back. I feel weak, but none of it matters, I will still fight."),
+                    L(StoryData.Speaker.Thought, "For my people, for my past. You were right, all of this is bigger than us,", "so I must also do what needs to be done."),
+                    L(StoryData.Speaker.Thought, "End this suffering, once and for all."))
             };
             EditorUtility.SetDirty(d); return d;
+        }
+
+        /// Breaks a text into lines of about the same length.
+        private static string Wrap(string text, int most)
+        {
+            int rows = Mathf.CeilToInt(text.Length / (float)most); float aim = text.Length / (float)rows; var lines = new List<string> { "" };
+            foreach (var word in text.Split(' '))
+            {
+                string now = lines[lines.Count - 1];
+                if (now != "" && (now.Length + 1 + word.Length > most + 4 || lines.Count < rows && now.Length + word.Length / 2f > aim)) lines.Add(word);
+                else lines[lines.Count - 1] = now == "" ? word : now + " " + word;
+            }
+            return string.Join("\n", lines);
         }
 
         // ------------------------------------------------------------ people
@@ -34,7 +75,7 @@ namespace SoulSeeker.EditorTools
         private static Material StoryMat(string name, Color c) => MakeMat("MAT_Story_" + name, "Universal Render Pipeline/Simple Lit", c);
 
         /// A body that only acts: no weapon logic, no health.
-        private static void MakeActor(string name, string modelPath, string material, bool blade, string cloth = null, float height = 1.8f)
+        private static void MakeActor(string name, string modelPath, string material, bool blade, string cloth = null, float height = 1.8f, bool crown = false)
         {
             var root = new GameObject(name); var actor = root.AddComponent<StoryActor>();
             var model = (GameObject)PrefabUtility.InstantiatePrefab(Asset<GameObject>(modelPath), root.transform);
@@ -46,6 +87,7 @@ namespace SoulSeeker.EditorTools
             var across = anim.GetBoneTransform(HumanBodyBones.RightUpperLeg).position - anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg).position; across.y = 0;
             model.transform.Rotate(0, -Vector3.SignedAngle(Vector3.forward, Vector3.Cross(across.normalized, Vector3.up), Vector3.up), 0, Space.World);
             if (blade) { var hand = anim.GetBoneTransform(HumanBodyBones.RightHand); Attach(hand, "Crystal blade", Asset<Mesh>(Root + "Art/Generated/Mesh_HuskBlade.asset"), "MAT_HuskBlade", hand.position + Vector3.right * .06f, Quaternion.LookRotation(Vector3.forward, Vector3.up), Vector3.one); }
+            if (crown) { var head = anim.GetBoneTransform(HumanBodyBones.Head); Attach(head, "Crown", Asset<Mesh>(Root + "Art/Generated/Mesh_Crown.asset"), "MAT_Story_TyrantCrown", head.position + new Vector3(0, .2f, 0), Quaternion.identity, Vector3.one * 1.15f); }
             model.transform.localRotation = rest;
             Shape(root.transform, "Blob shadow", Quad, Mat("MAT_Blob"), new Vector3(0, .03f, 0), new Vector3(90, 0, 0), new Vector3(1.3f, 1.3f, 1));
             Set(actor, "_animator", anim);
@@ -70,6 +112,7 @@ namespace SoulSeeker.EditorTools
             if (Asset<GameObject>(Kuero) != null) MakeActor("Story_Morgat", Kuero, "MAT_Kuero", false);
             MakeActor("Story_Beloved", WomanBody, Crystal("Beloved", new Color(1f, .5f, .7f)), false, Crystal("BelovedDress", new Color(.95f, .16f, .47f)), 1.72f);
             MakeActor("Story_Mother", WomanBody, Crystal("Mother", new Color(.62f, .84f, .62f)), false, Crystal("MotherDress", new Color(.12f, .55f, .33f)), 1.68f);
+            Crystal("TyrantCrown", new Color(1f, .72f, .2f)); MakeActor("Story_EnemyKing", HuskBody, Crystal("Tyrant", new Color(.42f, .03f, .09f)), true, null, 2.05f, true);
             MakeActor("Story_Father", HuskBody, Crystal("Father", new Color(.93f, .64f, .16f)), false); MakeActor("Story_Follower", HuskBody, Crystal("Follower", new Color(.36f, .16f, .55f)), false);
         }
 
@@ -94,26 +137,33 @@ namespace SoulSeeker.EditorTools
 
         private static void Flame(Transform parent, Vector3 at, float width, float height, string mat) => Shape(parent, "Flame", Tube(), Mat(mat), at, Vector3.zero, new Vector3(width, height, width));
 
-        private static StoryDirector.Stage[] MakeStages(StoryDirector director)
+        /// The throne room: whole in the days of peace, broken and burning in the war.
+        private static void Hall(Transform s, bool ruined)
         {
-            MakeMat("MAT_Story_Fire", "SoulSeeker/Glow", new Color(1f, .42f, .12f, .7f)); MakeMat("MAT_Story_Torch", "SoulSeeker/Glow", new Color(1f, .62f, .28f, .9f));
-            var stone = StoryMat("DungeonStone", new Color(.3f, .29f, .36f)); var random = new System.Random(12); float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
-
-            var war = MakeStage(new SetPlan { name = "War", view = new Vector3(.4f, 0, -2.3f), top = new Color(.16f, .05f, .07f), horizon = new Color(.52f, .2f, .13f), bottom = new Color(.2f, .08f, .08f), floor = new Color(.36f, .24f, .2f), ambient = new Color(.5f, .38f, .36f), sun = new Color(1f, .66f, .45f), power = 1.15f, sunAngle = new Vector3(32, 28, 0), fogStart = 7, fogEnd = 38 }, new Vector3(0, 0, 0), out var s);
-            foreach (var (n, x, z, yaw, tilt) in new[] { ("Pillar_Broken", -6.2f, 5f, 20f, 0f), ("Pillar_Broken", 6.6f, 5.2f, 70f, 0f), ("Pillar_Intact", 8f, 10f, 0f, 14f), ("Pillar_Broken", -9f, 11f, 130f, 0f), ("CourtyardArch", .6f, 13f, 8f, 0f), ("AshenTree_Twisted", -7.5f, 8.5f, 50f, 0f), ("AshenTree_Twisted", 10f, 7f, 210f, 0f) }) Piece(s, n, new Vector3(x, 0, z), yaw, 1.1f, new Vector3(0, 0, tilt));
-            for (int i = 0; i < 9; i++) { float a = R(-62, 62), r = R(8, 18); Flame(s, Quaternion.Euler(0, a, 0) * Vector3.forward * r, R(.25f, .6f), R(1.4f, 3f), "MAT_Story_Fire"); }
-
-            var palace = MakeStage(new SetPlan { name = "Palace", view = new Vector3(0, 0, -1.5f), top = new Color(.35f, .58f, .86f), horizon = new Color(.98f, .9f, .76f), bottom = new Color(.8f, .78f, .74f), floor = new Color(.84f, .8f, .72f), ambient = new Color(.62f, .62f, .66f), sun = new Color(1f, .95f, .84f), power = 1.1f, sunAngle = new Vector3(46, 32, 0), fogStart = 20, fogEnd = 90 }, new Vector3(300, 0, 0), out s);
             foreach (float side in new[] { -1f, 1f })
                 for (int i = 0; i < 4; i++)
                 {
-                    Piece(s, "Pillar_Intact", new Vector3(4.4f * side, 0, 1f + i * 3.6f), 0, 1.15f);
+                    Piece(s, ruined && i == (side > 0 ? 1 : 2) ? "Pillar_Broken" : "Pillar_Intact", new Vector3(4.4f * side, 0, 1f + i * 3.6f), 0, 1.15f);
                     if (i < 3) { Shape(s, "Banner", Cube, StoryMat(i % 2 == 0 ? "BannerRed" : "BannerBlue", i % 2 == 0 ? new Color(.62f, .1f, .12f) : new Color(.16f, .3f, .55f)), new Vector3(4.6f * side, 2.05f, 2.8f + i * 3.6f), Vector3.zero, new Vector3(.04f, 2.2f, 1.1f)); }
                 }
             Shape(s, "Carpet", Cube, StoryMat("Carpet", new Color(.5f, .09f, .11f)), new Vector3(0, .006f, 7f), Vector3.zero, new Vector3(2f, .012f, 15f));
             Shape(s, "Step", Cube, StoryMat("ThroneStone", new Color(.9f, .87f, .8f)), new Vector3(0, .12f, 12.4f), Vector3.zero, new Vector3(6f, .24f, 3f));
             foreach (float side in new[] { -1f, 1f }) Shape(s, "Throne", new Parts().Box(new Vector3(0, .28f, 0), new Vector3(.95f, .56f, .85f)).Box(new Vector3(0, 1.1f, .36f), new Vector3(.95f, 1.7f, .16f)).Box(new Vector3(-.42f, .68f, 0), new Vector3(.12f, .25f, .8f)).Box(new Vector3(.42f, .68f, 0), new Vector3(.12f, .25f, .8f)).Save("Mesh_Throne"), Mat("MAT_Story_ThroneStone"), new Vector3(1.05f * side, .24f, 12.6f), Vector3.zero, Vector3.one);
             Piece(s, "CourtyardArch", new Vector3(0, 0, 15.5f), 0, 1.4f);
+        }
+
+        private static StoryDirector.Stage[] MakeStages(StoryDirector director)
+        {
+            MakeMat("MAT_Story_Fire", "SoulSeeker/Glow", new Color(1f, .42f, .12f, .7f)); MakeMat("MAT_Story_Torch", "SoulSeeker/Glow", new Color(1f, .62f, .28f, .9f));
+            var stone = StoryMat("DungeonStone", new Color(.3f, .29f, .36f)); var random = new System.Random(12); float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
+
+            var war = MakeStage(new SetPlan { name = "War", view = new Vector3(.4f, 0, -2.3f), top = new Color(.16f, .05f, .07f), horizon = new Color(.52f, .2f, .13f), bottom = new Color(.2f, .08f, .08f), floor = new Color(.36f, .24f, .2f), ambient = new Color(.5f, .38f, .36f), sun = new Color(1f, .66f, .45f), power = 1.15f, sunAngle = new Vector3(32, 28, 0), fogStart = 7, fogEnd = 38 }, new Vector3(0, 0, 0), out var s);
+            Hall(s, true);
+            foreach (var (n, x, z, yaw) in new[] { ("AshenTree_Twisted", -9f, 8.5f, 50f), ("AshenTree_Twisted", 10.5f, 9f, 210f), ("Pillar_Broken", -8f, 4f, 20f), ("Pillar_Broken", 8.5f, 13f, 130f) }) Piece(s, n, new Vector3(x, 0, z), yaw, 1.1f);
+            for (int i = 0; i < 14; i++) Flame(s, new Vector3(R(5.6f, 12f) * (i % 2 == 0 ? 1 : -1), 0, R(4f, 20f)), R(.3f, .7f), R(1.4f, 3.4f), "MAT_Story_Fire");
+
+            var palace = MakeStage(new SetPlan { name = "Palace", view = new Vector3(0, 0, -2.2f), top = new Color(.35f, .58f, .86f), horizon = new Color(.98f, .9f, .76f), bottom = new Color(.8f, .78f, .74f), floor = new Color(.84f, .8f, .72f), ambient = new Color(.62f, .62f, .66f), sun = new Color(1f, .95f, .84f), power = 1.1f, sunAngle = new Vector3(46, 32, 0), fogStart = 20, fogEnd = 90 }, new Vector3(300, 0, 0), out s);
+            Hall(s, false);
 
             var dungeon = MakeStage(new SetPlan { name = "Dungeon", view = new Vector3(0, 0, -2.9f), top = new Color(.02f, .02f, .045f), horizon = new Color(.05f, .045f, .09f), bottom = new Color(.02f, .02f, .04f), floor = new Color(.25f, .24f, .3f), ambient = new Color(.46f, .43f, .56f), sun = new Color(.76f, .78f, 1f), power = .75f, sunAngle = new Vector3(62, -18, 0), fogStart = 7, fogEnd = 26, floorSize = 30 }, new Vector3(600, 0, 0), out s);
             Shape(s, "Back wall", Cube, stone, new Vector3(0, 2.6f, 7.2f), Vector3.zero, new Vector3(19f, 5.2f, .6f)); Shape(s, "Right wall", Cube, stone, new Vector3(6.6f, 2.6f, 1f), Vector3.zero, new Vector3(.6f, 5.2f, 13f));
@@ -145,7 +195,7 @@ namespace SoulSeeker.EditorTools
             for (int i = 0; i < 14; i++) { var rock = Child(s, "Rock", Quaternion.Euler(0, R(-75, 75), 0) * Vector3.forward * R(8, 34) + Vector3.down * 2.6f).transform; Piece(rock, "FloatingRock", Vector3.zero, R(0, 360), R(.4f, 1.1f)); rising.Add(new StoryDirector.Rising { piece = rock, by = Vector3.up * R(5, 17), delay = R(0, 2.5f), tilt = R(-30, 30) }); }
             Set(director, "_rising", rising.ToArray());
 
-            var mind = MakeStage(new SetPlan { name = "Mind", view = new Vector3(0, 0, -.9f), top = new Color(.01f, .012f, .03f), horizon = new Color(.05f, .07f, .14f), bottom = new Color(.01f, .015f, .03f), floor = new Color(.1f, .12f, .19f), ambient = new Color(.6f, .64f, .8f), sun = new Color(.75f, .85f, 1f), power = 1.2f, sunAngle = new Vector3(58, 20, 0), fogStart = 4, fogEnd = 17, floorSize = 40 }, new Vector3(1200, 0, 0), out s);
+            var mind = MakeStage(new SetPlan { name = "Mind", view = new Vector3(0, 0, -1.7f), top = new Color(.01f, .012f, .03f), horizon = new Color(.05f, .07f, .14f), bottom = new Color(.01f, .015f, .03f), floor = new Color(.1f, .12f, .19f), ambient = new Color(.6f, .64f, .8f), sun = new Color(.75f, .85f, 1f), power = 1.2f, sunAngle = new Vector3(58, 20, 0), fogStart = 4, fogEnd = 17, floorSize = 40 }, new Vector3(1200, 0, 0), out s);
             foreach (var st in new[] { war, palace, dungeon, city, mind }) foreach (var c in st.root.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
             return new[] { war, palace, dungeon, city, mind };
         }
@@ -186,16 +236,20 @@ namespace SoulSeeker.EditorTools
             foreach (var b in new Behaviour[] { rig.weapon, rig.weapons, rig.abilities, rig.blast, player.GetComponent<EdgeGuard>(), player.GetComponent<GuardHand>(), player.GetComponent<BoostGlow>(), player.GetComponent<Footsteps>(), player.GetComponent<LifeTimer>(), player.GetComponent<DebugKeys>() }) b.enabled = false;
             player.GetComponent<CharacterController>().enabled = false;
             foreach (var n in new[] { "Locomotion", "Wrist HUD" }) Deep(player.transform, n).gameObject.SetActive(false);
-            foreach (var hand in new[] { rig.leftHand, rig.rightHand }) hand.Find("Hand").gameObject.SetActive(false);
+            foreach (var hand in new[] { rig.leftHand, rig.rightHand })
+            {
+                hand.Find("Hand").gameObject.SetActive(false);
+                hand.GetComponent<UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets.ControllerInputActionManager>().enabled = false;     // it would switch the toolkit's own ray on
+            }
 
             var panels = Place(Root + "Prefabs/Panels.prefab", Vector3.zero);
             Set(panels.GetComponentInChildren<MenuPanel>(true), "_waitForBegin", new Behaviour[] { story });
 
             var words = new GameObject("Subtitles").AddComponent<StorySubtitles>(); var panel = Child(words.transform, "Panel").transform;
-            var back = Shape(panel, "Back", Quad, Mat("MAT_Dark"), new Vector3(0, 0, .01f), Vector3.zero, new Vector3(1.3f, .2f, 1));
-            Set(words, "_panel", panel); Set(words, "_back", back); Set(words, "_speaker", Label(panel, "Speaker", "", new Vector3(0, .125f, 0), .036f)); Set(words, "_text", Label(panel, "Text", "", Vector3.zero, .046f));
-            Set(words, "_skip", Label(panel, "Skip", "Hold the trigger to skip", new Vector3(0, -.13f, 0), .024f, new Color(.8f, .85f, .92f)));
-            var bar = Child(panel, "Skip bar", new Vector3(-.2f, -.155f, 0)); Shape(bar.transform, "Bar", Quad, Mat("MAT_Soul"), new Vector3(.2f, 0, 0), Vector3.zero, new Vector3(.4f, .008f, 1)); Set(words, "_skipBar", bar.transform);
+            var back = Shape(panel, "Back", Quad, Mat("MAT_Dark"), new Vector3(0, 0, .01f), Vector3.zero, new Vector3(1.36f, .27f, 1));
+            Set(words, "_panel", panel); Set(words, "_back", back); Set(words, "_speaker", Label(panel, "Speaker", "", new Vector3(0, .16f, 0), .036f)); Set(words, "_text", Label(panel, "Text", "", Vector3.zero, .046f));
+            Set(words, "_skip", Label(panel, "Skip", "Hold the trigger to skip", new Vector3(0, -.165f, 0), .024f, new Color(.8f, .85f, .92f)));
+            var bar = Child(panel, "Skip bar", new Vector3(-.2f, -.19f, 0)); Shape(bar.transform, "Bar", Quad, Mat("MAT_Soul"), new Vector3(.2f, 0, 0), Vector3.zero, new Vector3(.4f, .008f, 1)); Set(words, "_skipBar", bar.transform);
             Set(words, "_thought", new Color(.72f, .9f, 1f)); Set(words, "_king", new Color(.35f, .78f, 1f)); Set(words, "_morgat", new Color(1f, .42f, .36f)); Set(words, "_follower", new Color(.78f, .6f, 1f));
 
             var souls = Child(story.transform, "Souls").AddComponent<SoulFlow>(); Set(souls, "_system", Particles(souls.transform, "Pieces", 1f, 0f));
@@ -205,11 +259,12 @@ namespace SoulSeeker.EditorTools
 
             AudioSource Source(string n, string clip, float volume) { var a = Child(story.transform, n).AddComponent<AudioSource>(); a.playOnAwake = clip != null; a.loop = clip != null; a.volume = volume; if (clip != null) a.clip = Clip(clip); return a; }
             Set(story, "_song", Source("Song", "Music_Story", .34f)); Set(story, "_drums", Source("Drums", "Music_Fight", 0)); Set(story, "_rumble", Source("Rumble", "Rumble", 0)); Set(story, "_voice", Source("Sounds", null, .55f));
-            foreach (var (field, clip) in new[] { ("_blast", "Blast"), ("_shatter", "Shatter"), ("_swing", "Swing"), ("_heartbeat", "Heartbeat"), ("_charge", "SoulCharge"), ("_voices", "Voices"), ("_clear", "Clear"), ("_wisp", "Wisp"), ("_step", "Step") }) Set(story, field, Clip(clip));
+            foreach (var (field, clip) in new[] { ("_blast", "Blast"), ("_shatter", "Shatter"), ("_swing", "Swing"), ("_heartbeat", "Heartbeat"), ("_charge", "SoulCharge"), ("_voices", "Voices"), ("_clear", "Clear"), ("_wisp", "Wisp"), ("_step", "Step"), ("_hurt", "Hurt") }) Set(story, field, Clip(clip));
 
             StoryActor Actor(string n) { var p = Asset<GameObject>(Root + "Prefabs/" + n + ".prefab"); return p != null ? p.GetComponent<StoryActor>() : null; }
             Set(story, "_king", Actor("King")); Set(story, "_kingStandIn", Actor("Story_KingStandIn")); Set(story, "_morgat", Actor("Story_Morgat")); Set(story, "_morgatStandIn", Actor("Story_MorgatStandIn")); Set(story, "_soldier", Actor("Story_Soldier"));
             foreach (var who in new[] { "Beloved", "Mother", "Father", "Follower" }) Set(story, "_" + who.ToLowerInvariant(), Actor("Story_" + who));
+            Set(story, "_enemyKing", Actor("Story_EnemyKing"));
             Set(story, "_ghost", ghost); Set(story, "_souls", souls); Set(story, "_slash", slash.transform); Set(story, "_glow", glow); Set(story, "_sun", sun); Set(story, "_stages", stages);
             Set(story, "_data", texts); Set(story, "_nextScene", "10_Level1"); Set(story, "_rig", rig); Set(story, "_fader", player.GetComponent<ScreenFader>()); Set(story, "_subtitles", words);
 

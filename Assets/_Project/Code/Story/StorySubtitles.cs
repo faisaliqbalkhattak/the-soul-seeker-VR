@@ -8,18 +8,18 @@ namespace SoulSeeker
         [SerializeField] private Transform _panel, _skipBar;
         [SerializeField] private GameObject _back;
         [SerializeField] private TextMesh _speaker, _text, _skip;
-        [SerializeField] private float _distance = 1.7f, _drop = 0.92f;
+        [SerializeField] private float _distance = 1.7f, _drop = 0.955f;
         [SerializeField] private Color _thought = Color.white, _king = Color.white, _morgat = Color.white, _follower = Color.white;
 
         private bool _following = true, _jump = true;
 
         private void Awake() { Clear(); Skip(0f, false); }
 
-        public void Say(StoryData.Line line)
+        public void Say(StoryData.Line line, string page)
         {
             Color c = line.speaker == StoryData.Speaker.King ? _king : line.speaker == StoryData.Speaker.Morgat ? _morgat : line.speaker == StoryData.Speaker.Follower ? _follower : _thought;
             _speaker.text = line.speaker == StoryData.Speaker.Thought ? "" : line.speaker.ToString().ToUpperInvariant();
-            _speaker.color = c; _text.text = line.text; _text.color = line.speaker == StoryData.Speaker.Thought ? _thought : Color.white;
+            _speaker.color = c; _text.text = page; _text.color = line.speaker == StoryData.Speaker.Thought ? _thought : Color.white;
             _back.SetActive(true);
         }
 

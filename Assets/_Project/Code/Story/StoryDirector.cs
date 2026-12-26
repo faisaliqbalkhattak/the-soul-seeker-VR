@@ -39,7 +39,7 @@ namespace SoulSeeker
         [Header("People. The stand-ins are used where a model is not installed")]
         [SerializeField] private StoryActor _king;
         [SerializeField] private StoryActor _kingStandIn, _morgat, _morgatStandIn, _soldier;
-        [SerializeField] private StoryActor _beloved, _mother, _father, _follower;
+        [SerializeField] private StoryActor _beloved, _mother, _father, _follower, _enemyKing;
         [SerializeField] private Material _ghost;
         [Header("Things")]
         [SerializeField] private SoulFlow _souls;
@@ -52,7 +52,7 @@ namespace SoulSeeker
         [Header("Sound")]
         [SerializeField] private AudioSource _song;
         [SerializeField] private AudioSource _drums, _rumble, _voice;
-        [SerializeField] private AudioClip _blast, _shatter, _swing, _heartbeat, _charge, _voices, _clear, _wisp, _step;
+        [SerializeField] private AudioClip _blast, _shatter, _swing, _heartbeat, _charge, _voices, _clear, _wisp, _step, _hurt;
 
         private static readonly int BaseColour = Shader.PropertyToID("_BaseColor");
         private static readonly Color Soul = new Color(0.35f, 0.78f, 1f), Red = new Color(0.9f, 0.16f, 0.12f), Pink = new Color(1f, 0.35f, 0.6f), Green = new Color(0.3f, 0.75f, 0.45f), Gold = new Color(0.95f, 0.68f, 0.2f);
@@ -66,6 +66,8 @@ namespace SoulSeeker
         private float _shake, _shakeTarget, _drumTarget, _signLight, _signTarget, _held;
         private int _part;
         private bool _leaving;
+        private Coroutine _reading;
+        private float _lineStart;
 
         /// For tests and pictures.
         public string Now { get; private set; } = "";
@@ -101,37 +103,64 @@ namespace SoulSeeker
 
         // ------------------------------------------------------------ the six scenes
 
+        /// The throne room on the last night of the war.
         private IEnumerator War()
         {
             yield return Enter(Place.War, 0.8f);
-            Put(_theKing, new Vector3(-1.5f, 0f, 1.5f), 90f, "Sword_Idle"); _theKing.Draw(true);
-            Put(_theMorgat, new Vector3(3.1f, 0f, 2.9f), -90f, "Fixing_Kneeling", Knee, Knee);
-            var foe = Soldier(new Vector3(2.6f, 0f, 1.5f), -90f, "Sword_Idle"); var guard = Soldier(new Vector3(4.1f, 0f, 2.6f), -100f, "Sword_Idle");
-            var others = new[] { Soldier(new Vector3(-4.6f, 0f, 6f), 80f, "Sword_Regular_Combo"), Soldier(new Vector3(-2.4f, 0f, 7.5f), -95f, "Sword_Attack"), Soldier(new Vector3(3.4f, 0f, 8.2f), 200f, "Sword_Idle") };
-            var father = Person(_father, new Vector3(-3.1f, 0f, 2.3f), 100f, "Idle_Loop"); var mother = Person(_mother, new Vector3(-0.5f, 0f, 3.1f), 110f, "Idle_Loop");
+            Put(_theKing, new Vector3(-1.5f, 0f, 1.5f), 75f, "Fixing_Kneeling", Knee, Knee); _theMorgat.gameObject.SetActive(false);
+            var holders = new[] { Soldier(new Vector3(-2.35f, 0f, 1.2f), 80f, "Sword_Idle"), Soldier(new Vector3(-2.1f, 0f, 2.3f), 105f, "Sword_Idle") };
+            var first = Soldier(new Vector3(1f, 0f, 3f), -100f, "Sword_Idle"); var second = Soldier(new Vector3(2.9f, 0f, 3.3f), -95f, "Sword_Idle");
+            var third = Soldier(new Vector3(4.6f, 0f, 4.6f), -140f, "Sword_Idle"); var fourth = Soldier(new Vector3(2.4f, 0f, 5f), 170f, "Sword_Idle");
+            var others = new List<StoryActor> { Soldier(new Vector3(-3.3f, 0f, 6.5f), 150f, "Sword_Idle"), Soldier(new Vector3(-1.4f, 0f, 9f), 170f, "Sword_Idle") };
+            var tyrant = Person(_enemyKing, new Vector3(0.5f, 0f, 8.4f), 180f, "Idle_FoldArms_Loop");
+            var father = Person(_father, new Vector3(0.1f, 0f, 2.9f), -115f, "Fixing_Kneeling", Knee, Knee); var mother = Person(_mother, new Vector3(1.9f, 0f, 3.1f), -110f, "Fixing_Kneeling", Knee, Knee);
             yield return Lit();
             yield return Say(0);
-            Subtitle(1); yield return Wait(1.1f); Lose(father, Gold); yield return Wait(1.2f); Lose(mother, Green); yield return Rest(1, 2.3f);
 
-            var beloved = Person(_beloved, new Vector3(-2.3f, 0f, 2.7f), 100f, "Idle_Loop");
-            Subtitle(2);
-            foe.Play(_clips["Jog_Fwd_Loop"]); foe.Go(new Vector3(0.75f, 0f, 1.5f), 0.9f); beloved.Play(_clips["Jog_Fwd_Loop"], 0.1f); beloved.Turn(122f); beloved.Go(new Vector3(-0.45f, 0f, 1.5f), 0.75f);
-            yield return Wait(0.9f); beloved.Turn(90f); beloved.Play(_clips["Idle_Loop"], 0.15f); foe.Play(_clips["Sword_Attack"], 0.1f); Sound(_swing);
-            yield return Wait(0.45f); beloved.Play(_clips["Hit_Chest"], 0.05f); yield return Wait(0.25f); Lose(beloved, Pink); _theKing.Play(_clips["Hit_Chest"], 0.1f); _drumTarget = 0f;
-            yield return Wait(0.9f); _theKing.Play(_clips["Fixing_Kneeling"], 0.4f, 1.4f, 0f, Knee); _theKing.Draw(false);
-            foe.Play(_clips["Walk_Loop"]); foe.Turn(60f); foe.Go(new Vector3(2.2f, 0f, 2.6f), 1.6f); yield return Rest(2, 2.5f);
+            Subtitle(1); yield return Until(1, 1);
+            first.Play(_clips["Sword_Attack"], 0.1f); Sound(_swing); yield return Wait(0.65f); Lose(father, Gold); yield return Wait(1f);
+            first.Play(_clips["Sword_Idle"], 0.3f); second.Play(_clips["Sword_Attack"], 0.1f); Sound(_swing); yield return Wait(0.65f); Lose(mother, Green); yield return Wait(0.8f); second.Play(_clips["Sword_Idle"], 0.3f);
+            yield return End(1);
 
-            Subtitle(3); foe.Turn(75f); foe.Play(_clips["Sword_Idle"]);
-            _souls.Circle(_theKing.transform, 1f); Sound(_heartbeat); yield return Wait(0.8f);
-            _theKing.Play(_clips["Sword_Idle"], 0.5f); _theKing.Draw(true); _theKing.Turn(68f); Glow(_theKing.transform, 2.5f); Sound(_charge); _shakeTarget = 0.7f;
-            foreach (var o in others) o.Play(_clips["Sword_Block"]);
-            yield return Rest(3, 0.8f);
+            Subtitle(2); var wife = Person(_beloved, new Vector3(-3.9f, 0f, 4.4f), 125f, "Sprint_Loop"); wife.Go(new Vector3(-0.45f, 0f, 1.9f), 1.3f);
+            first.Play(_clips["Jog_Fwd_Loop"]); first.Turn(-140f); first.Go(new Vector3(0.75f, 0f, 1.9f), 1.2f);
+            yield return Wait(1.25f); wife.Turn(90f); wife.Play(_clips["Idle_Loop"], 0.15f); first.Turn(-90f); first.Play(_clips["Sword_Attack"], 0.1f); Sound(_swing);
+            yield return Wait(0.5f); wife.Play(_clips["Hit_Chest"], 0.05f); yield return Wait(0.3f); Lose(wife, Pink); Sound(_heartbeat); _drumTarget = 0f;
+            yield return Wait(1f); first.Play(_clips["Walk_Loop"]); first.Turn(35f); first.Go(new Vector3(1.6f, 0f, 5.6f), 3f);
+            yield return End(2);
 
-            Subtitle(4); _theKing.Play(_clips["Sword_Attack"], 0.1f); yield return Wait(0.6f);
-            Sound(_blast); Sound(_swing); yield return Slash(_theKing.Chest + _theKing.transform.forward * 0.5f, foe.Chest, 0.28f);
-            Split(foe, _theKing.transform.forward); Lose(guard, Red); _theMorgat.Play(_clips["Fixing_Kneeling"], 0f, 0.8f, GettingUp);
-            foreach (var o in others) { yield return Wait(0.12f); Lose(o, Red); }
-            _shakeTarget = 0f; yield return Rest(4, 1.24f);
+            Subtitle(3); _drumTarget = 1f; first.Turn(170f); first.Play(_clips["Sword_Idle"]);
+            Put(_theMorgat, new Vector3(8.5f, 0f, 3.6f), -92f, "Sprint_Loop"); _theMorgat.Go(new Vector3(4f, 0f, 3.35f), 1.6f); Sound(_shatter); yield return Wait(1.6f);
+            _theMorgat.Play(_clips["Sword_Idle"], 0.2f); second.Turn(90f); yield return Until(3, 1);
+            foreach (var enemy in new[] { second, third, fourth })
+            {
+                Vector3 to = enemy.transform.position - _theMorgat.transform.position; _theMorgat.Turn(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+                _theMorgat.Play(_clips["Sword_Attack"], 0.1f, 1.5f); Sound(_swing); yield return Wait(0.5f); Lose(enemy, Red); yield return Wait(0.45f);
+            }
+            var fifth = Soldier(new Vector3(7f, 0f, 4.6f), -100f, "Sprint_Loop"); var sixth = Soldier(new Vector3(3.4f, 0f, 9f), 180f, "Sprint_Loop"); others.Add(fifth); others.Add(sixth);
+            fifth.Go(new Vector3(3.7f, 0f, 2.9f), 0.9f); sixth.Go(new Vector3(3f, 0f, 3.9f), 0.9f); yield return Wait(0.85f);
+            fifth.Play(_clips["Sword_Idle"]); sixth.Play(_clips["Sword_Idle"]); _theMorgat.Turn(-100f); _theMorgat.Play(_clips["Hit_Chest"], 0.1f); Sound(_hurt); _theMorgat.Go(new Vector3(2.6f, 0f, 2.6f), 0.5f);
+            yield return Wait(0.5f); _theMorgat.Play(_clips["Fixing_Kneeling"], 0.3f, 1.5f, 0f, Knee);
+            yield return Until(3, 2);
+            _drumTarget = 0.3f; tyrant.Play(_clips["Walk_Loop"], 0.3f); tyrant.Go(new Vector3(1.15f, 0f, 2.45f), 4.4f); yield return Wait(4.4f); tyrant.Play(_clips["Idle_Talking_Loop"], 0.3f); tyrant.Turn(-110f);
+            yield return Until(3, 3);
+            tyrant.Turn(84f); for (int cut = 0; cut < 2; cut++)
+            {
+                tyrant.Play(_clips["Sword_Attack"], 0.25f, 0.8f); yield return Wait(0.8f); Sound(_swing); Sound(_hurt);
+                CombatFx.Instance.Hit(_theMorgat.Bone(HumanBodyBones.Head).position, Vector3.right, Red, false); _theMorgat.Play(_clips["Fixing_Kneeling"], 0.1f, 0.5f, 1.4f, Knee); yield return Wait(1.3f);
+            }
+            yield return End(3);
+
+            Subtitle(4); Sound(_voices); Sound(_heartbeat); _drumTarget = 0f; _shakeTarget = 0.5f; Glow(_theKing.transform, 1.5f); tyrant.Turn(-110f); tyrant.Play(_clips["Sword_Idle"], 0.4f);
+            yield return Until(4, 1);
+            _souls.Circle(_theKing.transform, 1f); Sound(_charge); Sound(_blast); foreach (var h in holders) Lose(h, Red);
+            _theKing.Play(_clips["Fixing_Kneeling"], 0f, 1.2f, GettingUp); _shakeTarget = 0.8f; Glow(_theKing.transform, 2.8f); yield return Wait(0.9f);
+            _theKing.Draw(true); _theKing.Play(_clips["Sword_Idle"], 0.4f); _theKing.Turn(70f); foreach (var o in others) o.Play(_clips["Sword_Block"]); first.Play(_clips["Sword_Block"]);
+            yield return Until(4, 2);
+            _theKing.Play(_clips["Sword_Attack"], 0.1f); yield return Wait(0.6f);
+            Sound(_blast); Sound(_swing); yield return Slash(_theKing.Chest + _theKing.transform.forward * 0.5f, tyrant.Chest, 0.28f);
+            Split(tyrant, _theKing.transform.forward); Lose(first, Red); foreach (var o in others) { yield return Wait(0.12f); Lose(o, Red); }
+            _theMorgat.Play(_clips["Fixing_Kneeling"], 0f, 0.8f, GettingUp); _shakeTarget = 0f; yield return End(4); yield return Wait(0.8f);
         }
 
         private IEnumerator Peace()
@@ -142,52 +171,60 @@ namespace SoulSeeker
             yield return Say(0);
             _theMorgat.Play(_clips["Idle_Talking_Loop"]); yield return Say(1); _theMorgat.Play(_clips["Idle_FoldArms_Loop"], 0.5f);
             _theKing.Play(_clips["Idle_Talking_Loop"]); yield return Say(2); _theKing.Play(_clips["Idle_Loop"], 0.5f);
-            _theMorgat.Turn(20f); _theMorgat.Play(_clips["Walk_Loop"], 0.4f); _theMorgat.Go(new Vector3(2.9f, 0f, 6.8f), 5f); yield return Say(3);
+            _theMorgat.Turn(20f); _theMorgat.Play(_clips["Walk_Loop"], 0.4f); _theMorgat.Go(new Vector3(3.1f, 0f, 7.6f), 6f); yield return Say(3);
         }
 
         private IEnumerator Dungeon()
         {
             yield return Enter(Place.Dungeon, 0f);
             Put(_theKing, new Vector3(-7.2f, 0f, 1.9f), 90f, "Idle_Loop"); Put(_theMorgat, new Vector3(0.75f, 0f, 1.35f), 90f, "Idle_Loop"); _theMorgat.gameObject.SetActive(false);
-            Person(_follower, new Vector3(2.5f, 0f, 2.7f), -110f, "Idle_FoldArms_Loop"); var beloved = Person(_beloved, new Vector3(0.75f, 0f, 1.35f), 90f, "LayToIdle", 0f, 0f);
+            var follower = Person(_follower, new Vector3(2.5f, 0f, 2.7f), -100f, "Idle_Talking_Loop"); var beloved = Person(_beloved, new Vector3(0.75f, 0f, 1.35f), 90f, "LayToIdle", 0f, 0f);
             yield return Lit();
-            yield return Say(0);
+            yield return Say(0); follower.Play(_clips["Idle_FoldArms_Loop"], 0.5f);
 
-            Subtitle(1); _souls.Circle(_theKing.transform, 0.75f); Glow(_theKing.transform, 1.6f); _theKing.Play(_clips["Sprint_Loop"]); _theKing.Go(new Vector3(-0.85f, 0f, 1.95f), 1.9f);
-            yield return Wait(1.85f); _theKing.Play(_clips["Idle_Loop"], 0.25f); _theKing.Turn(150f); yield return Wait(0.35f); _theKing.Play(_clips["Fixing_Kneeling"], 0.4f, 1f, 0f, Knee); yield return Rest(1, 2.2f);
-            yield return Say(2);
+            Subtitle(1); _souls.Circle(_theKing.transform, 0.75f); Glow(_theKing.transform, 1.6f); _theKing.Play(_clips["Sprint_Loop"]); _theKing.Go(new Vector3(-2.7f, 0f, 1.95f), 1.4f);
+            yield return Wait(1.35f); _theKing.Play(_clips["Idle_Loop"], 0.25f); yield return Until(1, 1);
+            _theKing.Play(_clips["Walk_Loop"], 0.3f, 0.7f); _theKing.Go(new Vector3(-0.85f, 0f, 1.95f), 2.6f); yield return Wait(2.6f); _theKing.Play(_clips["Idle_Loop"], 0.3f); _theKing.Turn(150f);
+            yield return End(1);
+            Subtitle(2); _theKing.Play(_clips["Fixing_Kneeling"], 0.4f, 1f, 0f, Knee); yield return Until(2, 1);
+            Sound(_wisp); _souls.Stream(_theKing.transform, Vector3.up * 0.95f, _anchor, Vector3.up * 0.15f, 0.45f); yield return End(2);
 
-            Subtitle(3); Sound(_heartbeat); Sound(_charge); _signTarget = 1f; Glow(_anchor, 2.5f); _souls.Stream(_theKing.transform, Vector3.up * 0.95f, _anchor, Vector3.zero, 0.8f); _shakeTarget = 0.35f; yield return Wait(1.6f);
-            yield return Rest(3, 1.6f);
+            Subtitle(3); Sound(_heartbeat); Sound(_charge); _signTarget = 1f; Glow(_anchor, 2.5f); _souls.Stream(_theKing.transform, Vector3.up * 0.95f, _anchor, Vector3.zero, 0.8f); _shakeTarget = 0.35f; yield return End(3);
 
             Subtitle(4); Lose(beloved, Soul); _theMorgat.gameObject.SetActive(true); _theMorgat.Play(_clips["LayToIdle"], 0f, 0.75f); Sound(_shatter); yield return Wait(1.4f); _theMorgat.Turn(-80f);
-            _theKing.Play(_clips["Crouch_Idle_Loop"], 0.6f); _theKing.Turn(100f); yield return Rest(4, 1.4f);
+            _theKing.Play(_clips["Crouch_Idle_Loop"], 0.6f); _theKing.Turn(100f); yield return End(4);
 
-            _theMorgat.Play(_clips["PickUp_Table"], 0.4f, 0.45f); _theMorgat.Go(new Vector3(-0.1f, 0f, 1.75f), 0.8f); yield return Say(5);
+            Subtitle(5); _theMorgat.Play(_clips["Idle_Talking_Loop"], 0.4f); yield return Until(5, 1);
+            _theMorgat.Play(_clips["PickUp_Table"], 0.5f, 0.35f); _theMorgat.Go(new Vector3(-0.1f, 0f, 1.75f), 1f); yield return Until(5, 2);
+            _theMorgat.Play(_clips["Idle_Loop"], 0.6f); yield return End(5);
         }
 
         /// Same place, no cut: the king's rage, his fall, the three cages.
         private IEnumerator Betrayal()
         {
-            Subtitle(0); _theKing.Play(_clips["Spell_Simple_Idle_Loop"], 0.35f); Sound(_blast); _drumTarget = 1f; _shakeTarget = 1f; Glow(_theKing.transform, 5f);
+            Subtitle(0); _shakeTarget = 0.5f; _drumTarget = 0.6f; Glow(_theKing.transform, 3f); _theKing.Play(_clips["Idle_Loop"], 0.8f);
+            yield return Until(0, 1);
+            _theKing.Play(_clips["Spell_Simple_Idle_Loop"], 0.35f); Sound(_blast); _drumTarget = 1f; _shakeTarget = 1f; Glow(_theKing.transform, 5f);
             _theMorgat.Play(_clips["Hit_Chest"], 0.1f); _theMorgat.Go(new Vector3(1.7f, 0f, 1.7f), 0.5f);
-            _souls.Stream(_theKing.transform, Vector3.up * 1.1f, _anchor, Vector3.zero, 1f);
-            _orb.gameObject.SetActive(true); StartCoroutine(Grow(_orb, 0.05f, 1.2f, 5f)); yield return Rest(0, 0f);
+            _souls.Stream(_theKing.transform, Vector3.up * 1.1f, _anchor, Vector3.zero, 1f); _orb.gameObject.SetActive(true); StartCoroutine(Grow(_orb, 0.05f, 1.2f, 7f));
+            yield return Wait(0.8f); _theMorgat.Play(_clips["Idle_Shield_Loop"], 0.4f); yield return End(0);
 
-            Subtitle(1); _souls.Stop(); _theKing.Play(_clips["Death01"], 0.25f); Sound(_heartbeat); Glow(_orb, 5f); _theMorgat.Play(_clips["Idle_Shield_Loop"], 0.4f);
-            StartCoroutine(Grow(_orb, 1.2f, 1.7f, 3.5f)); yield return Rest(1, 0f);
+            Subtitle(1); yield return Until(1, 1); _souls.Stop(); _theKing.Play(_clips["Death01"], 0.25f); Sound(_heartbeat); Glow(_orb, 5f);
+            StartCoroutine(Grow(_orb, 1.2f, 1.7f, 3f)); yield return End(1);
 
-            Subtitle(2); _theMorgat.Play(_clips["Spell_Simple_Shoot"], 0.2f, 0.6f); Sound(_blast); Sound(_shatter); CombatFx.Instance.SoulLight(_orb.position);
-            StartCoroutine(Grow(_orb, 1.7f, 0.01f, 0.5f)); yield return Cages(1.6f); Sound(_clear); yield return Rest(2, 1.6f);
+            Subtitle(2); _theMorgat.Play(_clips["Idle_Talking_Loop"], 0.4f); yield return Until(2, 1);
+            _theMorgat.Play(_clips["Spell_Simple_Shoot"], 0.2f, 0.6f); Sound(_blast); Sound(_shatter); CombatFx.Instance.SoulLight(_orb.position);
+            StartCoroutine(Grow(_orb, 1.7f, 0.01f, 0.5f)); yield return Cages(1.6f); Sound(_clear); yield return Until(2, 2);
+            _theMorgat.Turn(-95f); _theMorgat.Play(_clips["Idle_Loop"], 0.5f); yield return End(2);
 
             // The city, seen from a piece of ground that stays where it is.
             yield return Enter(Place.City, 1f);
             _orb.gameObject.SetActive(false); foreach (var c in _cages) c.gameObject.SetActive(false);
             _theKing.gameObject.SetActive(false); Put(_theMorgat, new Vector3(-3.6f, 0f, 9.6f), 160f, "Sword_Idle"); _theMorgat.transform.SetParent(_rising[0].piece, true);
-            var army = new List<StoryActor>(); for (int i = 0; i < 3; i++) { var s = Soldier(new Vector3(-5.9f + i * 1.05f, 0f, 10.4f + (i % 2) * 0.9f), 160f, "Sword_Idle"); s.transform.SetParent(_rising[0].piece, true); army.Add(s); }
+            for (int i = 0; i < 3; i++) { var s = Soldier(new Vector3(-5.9f + i * 1.05f, 0f, 10.4f + (i % 2) * 0.9f), 160f, "Sword_Idle"); s.transform.SetParent(_rising[0].piece, true); }
             yield return Lit();
-            _shakeTarget = 1f; StartCoroutine(RaiseCity(9f)); Subtitle(3); yield return Rest(3, 0f);
-            Subtitle(4); Glow(_theMorgat.transform, 5f, Red); Sound(_charge); yield return Rest(4, 0f);
+            _shakeTarget = 1f; StartCoroutine(RaiseCity(10f)); yield return Say(3);
+            Glow(_theMorgat.transform, 5f, Red); Sound(_charge); yield return Say(4);
             _theMorgat.transform.SetParent(transform, true);
         }
 
@@ -201,21 +238,21 @@ namespace SoulSeeker
             yield return Say(1);
             var beloved = Person(_beloved, new Vector3(1.35f, 0.1f, 3.9f), 195f, "Idle_Loop"); beloved.Wear(_ghost); Sound(_wisp);
             yield return Say(2);
-            Sound(_voices); Glow(_theKing.transform, 1.6f, Red); yield return Say(3);
+            Subtitle(3); Sound(_voices); yield return Until(3, 1); Sound(_voices); Sound(_heartbeat); Glow(_theKing.transform, 1.6f, Red); _shakeTarget = 0.4f; yield return End(3);
             _theKing.Play(_clips["LayToIdle"], 0.5f, 0.4f); yield return Say(4);
-            Subtitle(5); Sound(_shatter); Lose(brother, Soul); yield return Wait(0.35f); Sound(_shatter); Lose(beloved, Soul); yield return Rest(5, 0.35f);
+            Subtitle(5); Sound(_shatter); Lose(brother, Soul); yield return Wait(0.5f); Sound(_shatter); Lose(beloved, Soul); _shakeTarget = 0f; yield return Until(5, 1);
+            _theKing.Draw(true); _theKing.Play(_clips["Sword_Idle"], 0.5f); Glow(_theKing.transform, 1.6f); yield return End(5);
         }
 
         private IEnumerator Rise()
         {
             yield return Enter(Place.City, 0.3f);
             CityUp(); _theMorgat.gameObject.SetActive(false);
-            Put(_theKing, new Vector3(0f, 0f, 1.3f), 150f, "Fixing_Kneeling", Knee, Knee); _theKing.Draw(true, true);
+            Put(_theKing, new Vector3(0f, 0f, 2f), 150f, "Fixing_Kneeling", Knee, Knee); _theKing.Draw(true, true);
             yield return Lit();
-            yield return Say(0);
-            Subtitle(1); Sound(_heartbeat); _shakeTarget = 0.9f; Glow(_theKing.transform, 2f); _souls.Stream(_stage.root.transform, new Vector3(0f, 4.5f, 5f), _theKing.transform, Vector3.up * 0.9f, 0.45f); Sound(_charge);
-            yield return Wait(1.6f); _theKing.Draw(true); _theKing.Play(_clips["Fixing_Kneeling"], 0f, 0.55f, GettingUp); yield return Rest(1, 1.6f);
-            Subtitle(2); _shakeTarget = 0f; _theKing.Play(_clips["Sword_Idle"], 0.5f); _souls.Circle(_theKing.transform, 0.35f); Sound(_clear); yield return Rest(2, 0f);
+            Subtitle(0); Sound(_heartbeat); Sound(_charge); _shakeTarget = 0.9f; Glow(_theKing.transform, 2f); _souls.Stream(_stage.root.transform, new Vector3(0f, 4.5f, 5f), _theKing.transform, Vector3.up * 0.9f, 0.45f); yield return End(0);
+            Subtitle(1); yield return Until(1, 1); Sound(_heartbeat); _theKing.Draw(true); _theKing.Play(_clips["Fixing_Kneeling"], 0f, 0.55f, GettingUp); yield return End(1);
+            Subtitle(2); _shakeTarget = 0f; _theKing.Play(_clips["Sword_Idle"], 0.5f); _souls.Circle(_theKing.transform, 0.35f); Sound(_clear); yield return End(2); yield return Wait(0.6f);
         }
 
         // ------------------------------------------------------------ staging
@@ -223,6 +260,7 @@ namespace SoulSeeker
         /// Darkens the view, changes the set and moves the player there. Lit() brings the light back.
         private IEnumerator Enter(Place place, float drums)
         {
+            if (_reading != null) StopCoroutine(_reading);
             _subtitles.Clear(); _fader.Fade(0f, 1f, _data.fade); yield return Wait(_data.fade + 0.05f);
             foreach (var g in _temporary) if (g != null) Destroy(g);
             _temporary.Clear(); _souls.Stop(true); _glow.enabled = false; _shake = _shakeTarget = 0f; _signLight = _signTarget = 0f; _slash.gameObject.SetActive(false);
@@ -265,11 +303,23 @@ namespace SoulSeeker
             var p = Spawn(prefab, prefab.name); _temporary.Add(p.gameObject); Put(p, at, yaw, clip, from, stopAt); return p;
         }
 
-        private void Subtitle(int line) { var l = Line(line); Now = $"{_part}.{line}"; _subtitles.Say(l); }
+        /// Shows a line page by page while the scene goes on. Until and End let the action wait for the words.
+        private void Subtitle(int line)
+        {
+            if (_reading != null) StopCoroutine(_reading);
+            _lineStart = Time.time; _reading = StartCoroutine(Read(line));
+        }
+
+        private IEnumerator Read(int line)
+        {
+            var l = Line(line);
+            for (int i = 0; i < l.pages.Length; i++) { Now = $"{_part}.{line}.{i}"; _subtitles.Say(l, l.pages[i]); yield return Wait(_data.Seconds(l.pages[i])); }
+        }
+
         private StoryData.Line Line(int i) => _data.parts[_part].lines[i];
-        private IEnumerator Say(int line) { Subtitle(line); yield return Wait(Line(line).seconds); }
-        /// The rest of a line's time after some action has already used part of it.
-        private IEnumerator Rest(int line, float used) { yield return Wait(Line(line).seconds - used); }
+        private IEnumerator Say(int line) { Subtitle(line); yield return End(line); }
+        private IEnumerator Until(int line, int page) { float at = _lineStart + _data.Before(Line(line), page); while (Time.time < at) yield return null; }
+        private IEnumerator End(int line) => Until(line, int.MaxValue);
         private static IEnumerator Wait(float seconds) { for (float t = 0f; t < seconds; t += Time.deltaTime) yield return null; }
 
         // ------------------------------------------------------------ effects

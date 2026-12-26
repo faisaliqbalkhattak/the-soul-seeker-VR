@@ -336,6 +336,7 @@ namespace SoulSeeker.EditorTools
                 {
                     if (m == null || m.GetType().Name != "ControllerInputActionManager") continue;
                     var so = new SerializedObject(m); var p = so.FindProperty("m_TeleportInteractor"); if (p != null) p.objectReferenceValue = null;
+                    var ray = so.FindProperty("m_NearFarInteractor"); if (ray != null) ray.objectReferenceValue = null;     // or it switches this unused ray back on
                     var smooth = so.FindProperty("m_SmoothMotionEnabled"); if (smooth != null) smooth.boolValue = hand == left;
                     so.ApplyModifiedPropertiesWithoutUndo();
                 }
