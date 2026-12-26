@@ -21,6 +21,7 @@ namespace SoulSeeker.EditorTools
         private const string HuskBody = Root + "Art/Generated/Husk.fbx";       // made by tools/blender/make_husk.py
         private const string Kuero = Root + "Art/Kuero/Kuero.fbx";
         private const string Rig = "Assets/Samples/XR Interaction Toolkit/3.6.1/Starter Assets/Prefabs/XR Origin (XR Rig).prefab";
+        private const string WomanBody = Root + "Art/Generated/Woman.fbx";     // made by tools/blender/make_woman.py
         private const string Simulator = "Assets/Samples/XR Interaction Toolkit/3.6.1/XR Interaction Simulator/XR Interaction Simulator.prefab";
 
         [MenuItem("Soul Seeker/Build Everything")]
@@ -117,7 +118,7 @@ namespace SoulSeeker.EditorTools
         [MenuItem("Soul Seeker/Steps/2 Import settings")]
         public static void ImportSettings()
         {
-            Humanoid(Ual1, null); Humanoid(Ual2, null); Humanoid(HuskBody, null);
+            Humanoid(Ual1, null); Humanoid(Ual2, null); Humanoid(HuskBody, null); Humanoid(WomanBody, null);
             if (AssetImporter.GetAtPath(Kuero) != null)
             {
                 Humanoid(Kuero, KueroBones());

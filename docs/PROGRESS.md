@@ -12,9 +12,10 @@ Scene `05_Story`, built by `Soul Seeker/Steps/9b Story scene`. It is now the fir
 - The boss is now called **Morgat**, the king's brother. Files and prefabs keep the old name `Sarab`.
 - Comfort: the scenery shakes, never the view or the floor. The player is only moved in the dark.
 - Without the King and Kuero models, plain stand-in figures play the roles, so the scene also works in a fresh clone.
+- The loved one (pink) and the mother (green) use `Woman.fbx`, made by `tools/blender/make_woman.py`. The father (gold) and the follower (purple) use the Husk body. All have the facets of the red enemies.
 - `StoryDirector` runs the parts, `StoryActor` plays clips without an animator controller, `SoulFlow` draws the soul pieces.
 
-![The dungeon and the betrayal](screenshots/story.jpg)
+![The war and the dungeon](screenshots/story.jpg)
 
 ## The king (26 Dec)
 

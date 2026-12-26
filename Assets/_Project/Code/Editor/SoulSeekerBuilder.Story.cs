@@ -34,13 +34,13 @@ namespace SoulSeeker.EditorTools
         private static Material StoryMat(string name, Color c) => MakeMat("MAT_Story_" + name, "Universal Render Pipeline/Simple Lit", c);
 
         /// A body that only acts: no weapon logic, no health.
-        private static void MakeActor(string name, string modelPath, string material, bool blade)
+        private static void MakeActor(string name, string modelPath, string material, bool blade, string cloth = null, float height = 1.8f)
         {
             var root = new GameObject(name); var actor = root.AddComponent<StoryActor>();
             var model = (GameObject)PrefabUtility.InstantiatePrefab(Asset<GameObject>(modelPath), root.transform);
             var skins = model.GetComponentsInChildren<Renderer>(true); var b = skins[0].bounds; foreach (var s in skins) b.Encapsulate(s.bounds);
-            if (modelPath != Kuero) model.transform.localScale *= 1.8f / Mathf.Max(.01f, b.size.y);
-            foreach (var s in skins) { s.sharedMaterials = Enumerable.Repeat(Mat(material), s.sharedMaterials.Length).ToArray(); s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            if (modelPath != Kuero) model.transform.localScale *= height / Mathf.Max(.01f, b.size.y);
+            foreach (var s in skins) { s.sharedMaterials = s.sharedMaterials.Select(m => Mat(cloth != null && m != null && m.name.StartsWith("Cloth") ? cloth : material)).ToArray(); s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             var anim = model.GetComponent<Animator>(); if (anim == null) anim = model.AddComponent<Animator>();
             var rest = model.transform.localRotation;
             var across = anim.GetBoneTransform(HumanBodyBones.RightUpperLeg).position - anim.GetBoneTransform(HumanBodyBones.LeftUpperLeg).position; across.y = 0;
@@ -52,35 +52,12 @@ namespace SoulSeeker.EditorTools
             PrefabUtility.SaveAsPrefabAsset(root, Root + "Prefabs/" + name + ".prefab"); Object.DestroyImmediate(root);
         }
 
-        /// A standing figure in a long hooded cloak, turned on a lathe with folds.
-        private static Mesh CloakMesh()
+        /// The same cut crystal as the red enemies, in another colour.
+        private static string Crystal(string name, Color colour)
         {
-            var profile = new (float y, float r)[] { (0, .36f), (.12f, .335f), (.45f, .27f), (.85f, .215f), (1.15f, .215f), (1.33f, .225f), (1.42f, .175f), (1.48f, .115f), (1.55f, .135f), (1.64f, .15f), (1.72f, .135f), (1.785f, .085f), (1.81f, .01f) };
-            const int n = 26; var v = new List<Vector3>(); var t = new List<int>();
-            foreach (var (y, r) in profile)
-                for (int i = 0; i < n; i++)
-                {
-                    float a = i * Mathf.PI * 2 / n, fold = 1f + .09f * Mathf.Sin(a * 7f + y * 2f) * Mathf.Clamp01(1.2f - y), body = y < 1.45f ? 1f : 0f;
-                    var p = new Vector3(Mathf.Sin(a) * r * fold * (1f + .12f * body), y, Mathf.Cos(a) * r * fold * (1f - .2f * body));
-                    float front = Mathf.Cos(a);
-                    if (y > 1.5f && y < 1.75f && front > .55f) p.z -= .075f * (front - .55f) / .45f;      // the opening of the hood
-                    if (y > 1.7f && front < 0f) p.z += .03f * front;                                       // its tip hangs back
-                    v.Add(p);
-                }
-            for (int k = 0; k + 1 < profile.Length; k++)
-                for (int i = 0; i < n; i++) { int a = k * n + i, b = k * n + (i + 1) % n, c = a + n, d = b + n; t.AddRange(new[] { a, b, c, b, d, c }); }
-            return SaveMesh("Mesh_Cloak", v, t);
-        }
-
-        private static void MakeFigure(string name, Color cloak, Color face)
-        {
-            var root = new GameObject(name); var cloth = StoryMat(name, cloak); var skin = StoryMat(name + "Face", face);
-            Shape(root.transform, "Cloak", CloakMesh(), cloth, Vector3.zero, Vector3.zero, Vector3.one);
-            Shape(root.transform, "Face", Sphere, skin, new Vector3(0, 1.61f, .038f), Vector3.zero, new Vector3(.16f, .215f, .15f));
-            foreach (float s in new[] { -1f, 1f }) Shape(root.transform, "Sleeve", Sphere, cloth, new Vector3(.2f * s, 1.08f, .1f), new Vector3(28, 0, 9 * s), new Vector3(.13f, .52f, .15f));
-            Shape(root.transform, "Hands", Sphere, skin, new Vector3(0, .87f, .235f), Vector3.zero, new Vector3(.17f, .08f, .09f));
-            foreach (float s in new[] { -1f, 1f }) Shape(root.transform, "Cuff", Sphere, cloth, new Vector3(.12f * s, .885f, .2f), new Vector3(0, 0, 62 * s), new Vector3(.12f, .25f, .13f));
-            PrefabUtility.SaveAsPrefabAsset(root, Root + "Prefabs/" + name + ".prefab"); Object.DestroyImmediate(root);
+            var husk = Mat("MAT_Husk"); var m = MakeMat("MAT_Story_" + name, husk.shader.name, colour); m.CopyPropertiesFromMaterial(husk); m.SetColor("_BaseColor", colour);
+            if (husk.HasProperty("_EmissionColor") && husk.IsKeywordEnabled("_EMISSION")) m.SetColor("_EmissionColor", colour * (husk.GetColor("_EmissionColor").maxColorComponent / Mathf.Max(.01f, colour.maxColorComponent)));
+            EditorUtility.SetDirty(m); return m.name;
         }
 
         [MenuItem("Soul Seeker/Steps/9a Story people")]
@@ -91,7 +68,9 @@ namespace SoulSeeker.EditorTools
             StoryMat("KingStandIn", new Color(.82f, .8f, .74f)); StoryMat("MorgatStandIn", new Color(.24f, .22f, .3f));
             MakeActor("Story_Soldier", HuskBody, "MAT_Husk", true); MakeActor("Story_KingStandIn", HuskBody, "MAT_Story_KingStandIn", false); MakeActor("Story_MorgatStandIn", HuskBody, "MAT_Story_MorgatStandIn", false);
             if (Asset<GameObject>(Kuero) != null) MakeActor("Story_Morgat", Kuero, "MAT_Kuero", false);
-            MakeFigure("Story_Beloved", new Color(.8f, .72f, .86f), new Color(.93f, .76f, .66f)); MakeFigure("Story_Elder", new Color(.52f, .46f, .36f), new Color(.85f, .66f, .55f)); MakeFigure("Story_Follower", new Color(.2f, .13f, .26f), new Color(.06f, .05f, .08f));
+            MakeActor("Story_Beloved", WomanBody, Crystal("Beloved", new Color(1f, .5f, .7f)), false, Crystal("BelovedDress", new Color(.95f, .16f, .47f)), 1.72f);
+            MakeActor("Story_Mother", WomanBody, Crystal("Mother", new Color(.62f, .84f, .62f)), false, Crystal("MotherDress", new Color(.12f, .55f, .33f)), 1.68f);
+            MakeActor("Story_Father", HuskBody, Crystal("Father", new Color(.93f, .64f, .16f)), false); MakeActor("Story_Follower", HuskBody, Crystal("Follower", new Color(.36f, .16f, .55f)), false);
         }
 
         // ------------------------------------------------------------ sets
@@ -136,7 +115,7 @@ namespace SoulSeeker.EditorTools
             foreach (float side in new[] { -1f, 1f }) Shape(s, "Throne", new Parts().Box(new Vector3(0, .28f, 0), new Vector3(.95f, .56f, .85f)).Box(new Vector3(0, 1.1f, .36f), new Vector3(.95f, 1.7f, .16f)).Box(new Vector3(-.42f, .68f, 0), new Vector3(.12f, .25f, .8f)).Box(new Vector3(.42f, .68f, 0), new Vector3(.12f, .25f, .8f)).Save("Mesh_Throne"), Mat("MAT_Story_ThroneStone"), new Vector3(1.05f * side, .24f, 12.6f), Vector3.zero, Vector3.one);
             Piece(s, "CourtyardArch", new Vector3(0, 0, 15.5f), 0, 1.4f);
 
-            var dungeon = MakeStage(new SetPlan { name = "Dungeon", view = new Vector3(0, 0, -2f), top = new Color(.02f, .02f, .045f), horizon = new Color(.05f, .045f, .09f), bottom = new Color(.02f, .02f, .04f), floor = new Color(.25f, .24f, .3f), ambient = new Color(.46f, .43f, .56f), sun = new Color(.76f, .78f, 1f), power = .75f, sunAngle = new Vector3(62, -18, 0), fogStart = 7, fogEnd = 26, floorSize = 30 }, new Vector3(600, 0, 0), out s);
+            var dungeon = MakeStage(new SetPlan { name = "Dungeon", view = new Vector3(0, 0, -2.9f), top = new Color(.02f, .02f, .045f), horizon = new Color(.05f, .045f, .09f), bottom = new Color(.02f, .02f, .04f), floor = new Color(.25f, .24f, .3f), ambient = new Color(.46f, .43f, .56f), sun = new Color(.76f, .78f, 1f), power = .75f, sunAngle = new Vector3(62, -18, 0), fogStart = 7, fogEnd = 26, floorSize = 30 }, new Vector3(600, 0, 0), out s);
             Shape(s, "Back wall", Cube, stone, new Vector3(0, 2.6f, 7.2f), Vector3.zero, new Vector3(19f, 5.2f, .6f)); Shape(s, "Right wall", Cube, stone, new Vector3(6.6f, 2.6f, 1f), Vector3.zero, new Vector3(.6f, 5.2f, 13f));
             foreach (float z in new[] { -2.2f, 5.9f }) Shape(s, "Left wall", Cube, stone, new Vector3(-6f, 2.6f, z), Vector3.zero, new Vector3(.6f, 5.2f, z < 0 ? 5.6f : 5.2f));
             Shape(s, "Lintel", Cube, stone, new Vector3(-6f, 4f, 1.95f), Vector3.zero, new Vector3(.6f, 2.4f, 2.8f)); Shape(s, "Ceiling", Cube, stone, new Vector3(0, 5.4f, 2f), Vector3.zero, new Vector3(20f, .4f, 16f));
@@ -230,7 +209,7 @@ namespace SoulSeeker.EditorTools
 
             StoryActor Actor(string n) { var p = Asset<GameObject>(Root + "Prefabs/" + n + ".prefab"); return p != null ? p.GetComponent<StoryActor>() : null; }
             Set(story, "_king", Actor("King")); Set(story, "_kingStandIn", Actor("Story_KingStandIn")); Set(story, "_morgat", Actor("Story_Morgat")); Set(story, "_morgatStandIn", Actor("Story_MorgatStandIn")); Set(story, "_soldier", Actor("Story_Soldier"));
-            Set(story, "_beloved", Asset<GameObject>(Root + "Prefabs/Story_Beloved.prefab")); Set(story, "_elder", Asset<GameObject>(Root + "Prefabs/Story_Elder.prefab")); Set(story, "_follower", Asset<GameObject>(Root + "Prefabs/Story_Follower.prefab"));
+            foreach (var who in new[] { "Beloved", "Mother", "Father", "Follower" }) Set(story, "_" + who.ToLowerInvariant(), Actor("Story_" + who));
             Set(story, "_ghost", ghost); Set(story, "_souls", souls); Set(story, "_slash", slash.transform); Set(story, "_glow", glow); Set(story, "_sun", sun); Set(story, "_stages", stages);
             Set(story, "_data", texts); Set(story, "_nextScene", "10_Level1"); Set(story, "_rig", rig); Set(story, "_fader", player.GetComponent<ScreenFader>()); Set(story, "_subtitles", words);
 

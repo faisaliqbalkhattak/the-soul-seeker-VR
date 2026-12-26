@@ -39,7 +39,7 @@ namespace SoulSeeker
         [Header("People. The stand-ins are used where a model is not installed")]
         [SerializeField] private StoryActor _king;
         [SerializeField] private StoryActor _kingStandIn, _morgat, _morgatStandIn, _soldier;
-        [SerializeField] private GameObject _beloved, _follower, _elder;
+        [SerializeField] private StoryActor _beloved, _mother, _father, _follower;
         [SerializeField] private Material _ghost;
         [Header("Things")]
         [SerializeField] private SoulFlow _souls;
@@ -55,7 +55,7 @@ namespace SoulSeeker
         [SerializeField] private AudioClip _blast, _shatter, _swing, _heartbeat, _charge, _voices, _clear, _wisp, _step;
 
         private static readonly int BaseColour = Shader.PropertyToID("_BaseColor");
-        private static readonly Color Soul = new Color(0.35f, 0.78f, 1f), Red = new Color(0.9f, 0.16f, 0.12f), Cloth = new Color(0.85f, 0.8f, 0.86f);
+        private static readonly Color Soul = new Color(0.35f, 0.78f, 1f), Red = new Color(0.9f, 0.16f, 0.12f), Pink = new Color(1f, 0.35f, 0.6f), Green = new Color(0.3f, 0.75f, 0.45f), Gold = new Color(0.95f, 0.68f, 0.2f);
 
         private readonly Dictionary<string, AnimationClip> _clips = new Dictionary<string, AnimationClip>();
         private readonly List<GameObject> _temporary = new List<GameObject>();
@@ -108,18 +108,18 @@ namespace SoulSeeker
             Put(_theMorgat, new Vector3(3.1f, 0f, 2.9f), -90f, "Fixing_Kneeling", Knee, Knee);
             var foe = Soldier(new Vector3(2.6f, 0f, 1.5f), -90f, "Sword_Idle"); var guard = Soldier(new Vector3(4.1f, 0f, 2.6f), -100f, "Sword_Idle");
             var others = new[] { Soldier(new Vector3(-4.6f, 0f, 6f), 80f, "Sword_Regular_Combo"), Soldier(new Vector3(-2.4f, 0f, 7.5f), -95f, "Sword_Attack"), Soldier(new Vector3(3.4f, 0f, 8.2f), 200f, "Sword_Idle") };
-            var father = Figure(_elder, new Vector3(-3.1f, 0f, 2.7f), 110f); var mother = Figure(_beloved, new Vector3(-2.3f, 0f, 3.3f), 130f);
+            var father = Person(_father, new Vector3(-3.1f, 0f, 2.3f), 100f, "Idle_Loop"); var mother = Person(_mother, new Vector3(-0.5f, 0f, 3.1f), 110f, "Idle_Loop");
             yield return Lit();
             yield return Say(0);
-            Subtitle(1); yield return Wait(1.1f); Lose(father); yield return Wait(1.2f); Lose(mother); yield return Rest(1, 2.3f);
+            Subtitle(1); yield return Wait(1.1f); Lose(father, Gold); yield return Wait(1.2f); Lose(mother, Green); yield return Rest(1, 2.3f);
 
-            var beloved = Figure(_beloved, new Vector3(-1.9f, 0f, 2.6f), 90f);
+            var beloved = Person(_beloved, new Vector3(-2.3f, 0f, 2.7f), 100f, "Idle_Loop");
             Subtitle(2);
-            foe.Play(_clips["Jog_Fwd_Loop"]); foe.Go(new Vector3(0.75f, 0f, 1.5f), 0.9f); StartCoroutine(Slide(beloved.transform, new Vector3(-0.45f, 0f, 1.5f), 0.8f));
-            yield return Wait(0.9f); foe.Play(_clips["Sword_Attack"], 0.1f); Sound(_swing);
-            yield return Wait(0.45f); Lose(beloved); _theKing.Play(_clips["Hit_Chest"], 0.1f); _drumTarget = 0f;
+            foe.Play(_clips["Jog_Fwd_Loop"]); foe.Go(new Vector3(0.75f, 0f, 1.5f), 0.9f); beloved.Play(_clips["Jog_Fwd_Loop"], 0.1f); beloved.Turn(122f); beloved.Go(new Vector3(-0.45f, 0f, 1.5f), 0.75f);
+            yield return Wait(0.9f); beloved.Turn(90f); beloved.Play(_clips["Idle_Loop"], 0.15f); foe.Play(_clips["Sword_Attack"], 0.1f); Sound(_swing);
+            yield return Wait(0.45f); beloved.Play(_clips["Hit_Chest"], 0.05f); yield return Wait(0.25f); Lose(beloved, Pink); _theKing.Play(_clips["Hit_Chest"], 0.1f); _drumTarget = 0f;
             yield return Wait(0.9f); _theKing.Play(_clips["Fixing_Kneeling"], 0.4f, 1.4f, 0f, Knee); _theKing.Draw(false);
-            foe.Play(_clips["Walk_Loop"]); foe.Turn(60f); foe.Go(new Vector3(2.2f, 0f, 2.6f), 1.6f); yield return Rest(2, 2.25f);
+            foe.Play(_clips["Walk_Loop"]); foe.Turn(60f); foe.Go(new Vector3(2.2f, 0f, 2.6f), 1.6f); yield return Rest(2, 2.5f);
 
             Subtitle(3); foe.Turn(75f); foe.Play(_clips["Sword_Idle"]);
             _souls.Circle(_theKing.transform, 1f); Sound(_heartbeat); yield return Wait(0.8f);
@@ -129,8 +129,8 @@ namespace SoulSeeker
 
             Subtitle(4); _theKing.Play(_clips["Sword_Attack"], 0.1f); yield return Wait(0.6f);
             Sound(_blast); Sound(_swing); yield return Slash(_theKing.Chest + _theKing.transform.forward * 0.5f, foe.Chest, 0.28f);
-            Split(foe, _theKing.transform.forward); Lose(guard.gameObject, Red); _theMorgat.Play(_clips["Fixing_Kneeling"], 0f, 0.8f, GettingUp);
-            foreach (var o in others) { yield return Wait(0.12f); Lose(o.gameObject, Red); }
+            Split(foe, _theKing.transform.forward); Lose(guard, Red); _theMorgat.Play(_clips["Fixing_Kneeling"], 0f, 0.8f, GettingUp);
+            foreach (var o in others) { yield return Wait(0.12f); Lose(o, Red); }
             _shakeTarget = 0f; yield return Rest(4, 1.24f);
         }
 
@@ -148,9 +148,8 @@ namespace SoulSeeker
         private IEnumerator Dungeon()
         {
             yield return Enter(Place.Dungeon, 0f);
-            Put(_theKing, new Vector3(-7.2f, 0f, 1.9f), 90f, "Idle_Loop"); Put(_theMorgat, new Vector3(0.75f, 0f, 1.35f), -90f, "Idle_Loop"); _theMorgat.gameObject.SetActive(false);
-            var follower = Figure(_follower, new Vector3(2.5f, 0f, 2.7f), -110f); var beloved = Figure(_beloved, new Vector3(0.95f, 0.17f, 1.35f), 0f);
-            beloved.transform.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.left);
+            Put(_theKing, new Vector3(-7.2f, 0f, 1.9f), 90f, "Idle_Loop"); Put(_theMorgat, new Vector3(0.75f, 0f, 1.35f), 90f, "Idle_Loop"); _theMorgat.gameObject.SetActive(false);
+            Person(_follower, new Vector3(2.5f, 0f, 2.7f), -110f, "Idle_FoldArms_Loop"); var beloved = Person(_beloved, new Vector3(0.75f, 0f, 1.35f), 90f, "LayToIdle", 0f, 0f);
             yield return Lit();
             yield return Say(0);
 
@@ -161,7 +160,7 @@ namespace SoulSeeker
             Subtitle(3); Sound(_heartbeat); Sound(_charge); _signTarget = 1f; Glow(_anchor, 2.5f); _souls.Stream(_theKing.transform, Vector3.up * 0.95f, _anchor, Vector3.zero, 0.8f); _shakeTarget = 0.35f; yield return Wait(1.6f);
             yield return Rest(3, 1.6f);
 
-            Subtitle(4); Lose(beloved, Soul); _theMorgat.gameObject.SetActive(true); _theMorgat.Play(_clips["LayToIdle"], 0f, 0.75f); Sound(_shatter); yield return Wait(1.4f);
+            Subtitle(4); Lose(beloved, Soul); _theMorgat.gameObject.SetActive(true); _theMorgat.Play(_clips["LayToIdle"], 0f, 0.75f); Sound(_shatter); yield return Wait(1.4f); _theMorgat.Turn(-80f);
             _theKing.Play(_clips["Crouch_Idle_Loop"], 0.6f); _theKing.Turn(100f); yield return Rest(4, 1.4f);
 
             _theMorgat.Play(_clips["PickUp_Table"], 0.4f, 0.45f); _theMorgat.Go(new Vector3(-0.1f, 0f, 1.75f), 0.8f); yield return Say(5);
@@ -200,11 +199,11 @@ namespace SoulSeeker
             yield return Say(0);
             var brother = Spawn(_morgat != null ? _morgat : _morgatStandIn, "Memory of Morgat"); _temporary.Add(brother.gameObject); Put(brother, new Vector3(-1.35f, 0.1f, 3.9f), 165f, "Idle_Loop"); brother.Wear(_ghost); Sound(_wisp);
             yield return Say(1);
-            var beloved = Figure(_beloved, new Vector3(1.35f, 0.1f, 3.9f), 195f); foreach (var r in beloved.GetComponentsInChildren<Renderer>()) r.sharedMaterial = _ghost; Sound(_wisp);
+            var beloved = Person(_beloved, new Vector3(1.35f, 0.1f, 3.9f), 195f, "Idle_Loop"); beloved.Wear(_ghost); Sound(_wisp);
             yield return Say(2);
             Sound(_voices); Glow(_theKing.transform, 1.6f, Red); yield return Say(3);
             _theKing.Play(_clips["LayToIdle"], 0.5f, 0.4f); yield return Say(4);
-            Subtitle(5); Sound(_shatter); Lose(brother.gameObject, Soul); yield return Wait(0.35f); Sound(_shatter); Lose(beloved, Soul); yield return Rest(5, 0.35f);
+            Subtitle(5); Sound(_shatter); Lose(brother, Soul); yield return Wait(0.35f); Sound(_shatter); Lose(beloved, Soul); yield return Rest(5, 0.35f);
         }
 
         private IEnumerator Rise()
@@ -261,9 +260,9 @@ namespace SoulSeeker
 
         private StoryActor Soldier(Vector3 at, float yaw, string clip) { var s = Spawn(_soldier, "Soldier"); _temporary.Add(s.gameObject); Put(s, at, yaw, clip, UnityEngine.Random.value); return s; }
 
-        private GameObject Figure(GameObject prefab, Vector3 at, float yaw)
+        private StoryActor Person(StoryActor prefab, Vector3 at, float yaw, string clip, float from = 0f, float stopAt = float.MaxValue)
         {
-            var g = Instantiate(prefab, _stage.root.transform); g.transform.localPosition = at; g.transform.localRotation = Quaternion.Euler(0f, yaw, 0f); _temporary.Add(g); return g;
+            var p = Spawn(prefab, prefab.name); _temporary.Add(p.gameObject); Put(p, at, yaw, clip, from, stopAt); return p;
         }
 
         private void Subtitle(int line) { var l = Line(line); Now = $"{_part}.{line}"; _subtitles.Say(l); }
@@ -277,21 +276,13 @@ namespace SoulSeeker
 
         private void Sound(AudioClip clip) { if (clip != null) _voice.PlayOneShot(clip); }
 
-        private void Lose(GameObject who) => Lose(who, Cloth);
-        private void Lose(GameObject who, Color colour)
+        private void Lose(StoryActor who, Color colour)
         {
-            Vector3 centre = who.transform.position + who.transform.up * 0.85f;
-            CombatFx.Instance.Shatter(centre, Vector3.up * 0.4f, colour, 1.6f); who.SetActive(false);
+            CombatFx.Instance.Shatter(who.Chest - Vector3.up * 0.3f, Vector3.up * 0.4f, colour, 1.6f); who.gameObject.SetActive(false);
         }
 
         private void Glow(Transform on, float power) => Glow(on, power, Soul);
         private void Glow(Transform on, float power, Color colour) { _glow.enabled = true; _glow.transform.SetParent(on, false); _glow.transform.localPosition = Vector3.up * 1.3f; _glow.intensity = power; _glow.color = colour; }
-
-        private IEnumerator Slide(Transform what, Vector3 to, float seconds)
-        {
-            Vector3 from = what.localPosition;
-            for (float t = 0f; t < 1f && what != null; t += Time.deltaTime / seconds) { what.localPosition = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t)); yield return null; }
-        }
 
         private static IEnumerator Grow(Transform what, float from, float to, float seconds)
         {
