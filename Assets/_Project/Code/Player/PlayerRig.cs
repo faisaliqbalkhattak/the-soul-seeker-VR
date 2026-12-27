@@ -24,6 +24,8 @@ namespace SoulSeeker
         private static void ResetStatics() => Instance = null;
 
         private void OnEnable() => Instance = this;
+        /// Lets a standalone headset draw straight into the eye picture, which is a lot faster. Nothing in the game needs HDR.
+        private void Start() { if (Application.isMobilePlatform) head.GetComponent<Camera>().allowHDR = false; }
         private void OnDisable() { if (Instance == this) Instance = null; }
 
         /// Point on the floor below the headset.
