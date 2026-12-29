@@ -1,0 +1,15 @@
+# Kuero model: ownership not confirmed, so it stays out of the public repository.
+/Art/Kuero/
+/Art/Kuero.meta
+/Materials/MAT_Kuero.mat
+/Materials/MAT_Kuero.mat.meta
+/Prefabs/Sarab.prefab
+/Prefabs/Sarab.prefab.meta
+# King model: the character belongs to Ubisoft, so it also stays out of the public repository.
+/Art/King/
+/Art/King.meta
+/Materials/MAT_King_*
+/Prefabs/King.prefab
+/Prefabs/King.prefab.meta
+/Prefabs/Story_Morgat.prefab
+/Prefabs/Story_Morgat.prefab.meta

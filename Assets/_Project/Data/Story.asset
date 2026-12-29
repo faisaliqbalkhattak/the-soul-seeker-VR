@@ -1,0 +1,305 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df26cdab666cba04e8fe6dd2dd62fa12, type: 3}
+  m_Name: Story
+  m_EditorClassIdentifier: Assembly-CSharp::SoulSeeker.StoryData
+  parts:
+  - name: War
+    lines:
+    - speaker: 0
+      pages:
+      - 'The war had been going on for
+
+        3 long and arduous years.'
+    - speaker: 0
+      pages:
+      - 'We were defeated in the war, and
+
+        were ambushed by the enemy.'
+      - 'My father and mother were killed. I watched
+
+        both of them die, while
+        being held down.'
+    - speaker: 0
+      pages:
+      - 'My wife came to my aid, but she was
+
+        also murdered right in front
+        of me.'
+    - speaker: 0
+      pages:
+      - 'When I had lost all hope in that bloodshed,
+
+        my brother broke into
+        the throne room.'
+      - 'Even in the face of despair, he
+
+        persevered, fought and bled, taking
+
+        out
+        3 enemies, before being held down.'
+      - 'Then the enemy king came to me,
+
+        and told me to see what happens
+
+        to
+        the people who disobey him.'
+      - 'Then he began torturing my brother, and putting
+
+        scars on his face.
+        My brother screamed.'
+    - speaker: 0
+      pages:
+      - 'Hearing the scream, I felt a primal
+
+        feeling surge inside of me.'
+      - 'I grabbed my sword, my soul began to seep out
+
+        of my body, filled
+        with rage and revenge.'
+      - 'I slashed my soul, ending
+
+        the enemies and the war.'
+  - name: Peace
+    lines:
+    - speaker: 0
+      pages:
+      - 'That feeling, and that power, that feeling
+
+        of revenge. They were
+        not in my nature,
+
+        they had no use in the times of peace,'
+      - 'so I buried them with the memory of my
+
+        wife, my parents and that
+        torture.'
+      - 'And focused on my responsibility,
+
+        the kingdom. We built it together!'
+    - speaker: 2
+      pages:
+      - 'Brother, you must listen to me.
+
+        Your power, that power, it ended
+
+        the
+        war and defeated the enemies.'
+      - 'We must not conceal it. Use it, show the
+
+        world, so that no one
+        ever rises against us.'
+    - speaker: 1
+      pages:
+      - 'Brother, you must understand that we
+
+        have no need of that power
+        now.'
+      - 'It defies these peaceful times, and that
+
+        violence must not be brought
+        again.'
+    - speaker: 0
+      pages:
+      - 'He didn''t agree, and left. But I believed
+
+        that he would come around
+        to understand.'
+  - name: Dungeon
+    lines:
+    - speaker: 3
+      pages:
+      - 'My king! You must hear this. Your wife... we
+
+        have found her body,
+        she is still breathing.'
+      - 'She calls for you, maybe
+
+        you can finally save her.'
+    - speaker: 0
+      pages:
+      - 'Hearing those words, my soul
+
+        screamed, and my body moved.'
+      - 'The grave that I carried with me all this time,
+
+        just the thought
+        that it could all be a lie,'
+      - that sweet thought moved my very existence.
+    - speaker: 0
+      pages:
+      - 'I reached her lying body, looking at me. I
+
+        reached out for her,
+        touched her face,'
+      - 'and began pouring my soul into her to
+
+        give her life, to hear her
+        words.'
+    - speaker: 0
+      pages:
+      - 'But she never spoke, and I couldn''t
+
+        stop my soul from going into
+        her.'
+    - speaker: 1
+      pages:
+      - Morgat?? Brother?? What is happening?
+    - speaker: 2
+      pages:
+      - 'My brother, know that I love
+
+        you, but our views diverged.'
+      - 'You got too used to this peace, just like
+
+        father, and I can''t
+        let you ruin this gift.'
+      - 'I did what needed to be done,
+
+        you''ll understand soon.'
+  - name: Betrayal
+    lines:
+    - speaker: 1
+      pages:
+      - 'You... You... brother, you tainted
+
+        her memory, her grave, this
+        lie.'
+      - 'BROTHER, you want this power so much, I''ll show
+
+        you my true wrath,
+        take it all, and DIE.'
+      - 'Go to the grave from where
+
+        you brought her back.'
+    - speaker: 2
+      pages:
+      - 'Brother, at this rate you''ll
+
+        exhaust yourself, STOP.'
+      - 'Damn, it''s too much, the
+
+        ritual won''t hold all of it.'
+    - speaker: 2
+      pages:
+      - 'Brother, you leave me no choice. What I
+
+        am fighting for is bigger
+        than us,
+
+        brother, it is bigger than our family.'
+      - 'I must divide your soul and cage those
+
+        chunks, utilizing each of
+        them separately.'
+      - 'Goodbye, brother! May we
+
+        meet in the afterlife.'
+    - speaker: 0
+      pages:
+      - 'The city, I can hear the rumbling. Looks
+
+        like I unleashed the power
+        again.'
+      - 'These screams of my soul are
+
+        tearing the city down.'
+    - speaker: 0
+      pages:
+      - 'I was never fit to be the king. Building
+
+        lies around myself, and
+        believing them.'
+      - This is what I deserve.
+  - name: Last moment
+    lines:
+    - speaker: 0
+      pages:
+      - 'So this is how it all goes down.
+
+        What my life amounts to?'
+    - speaker: 0
+      pages:
+      - 'Brother... Did you not remember the
+
+        times we had? Did they not
+        stop you
+
+        from committing such actions?'
+    - speaker: 0
+      pages:
+      - 'You tainted her memory, using her
+
+        against me, making me hate her
+
+        grave
+        that I buried so deep.'
+    - speaker: 0
+      pages:
+      - 'These screams, the screams of my soul.
+
+        Wait... THEY... THEY ARE
+        NOT...'
+      - 'THEY ARE THE SCREAMS OF THE
+
+        PEOPLE OF THE KINGDOM.'
+      - 'The ones that my father fought for, the ones
+
+        my mother and wife
+        gave their lives for,'
+      - 'and the ones that my brother
+
+        took the scars for.'
+    - speaker: 0
+      pages:
+      - 'All of that war, those deaths, those
+
+        scars, and us building this
+        kingdom,'
+      - 'it was not for this moment, not for
+
+        these screams. I won''t allow
+        it.'
+    - speaker: 0
+      pages:
+      - 'I was too self-obsessed. All of those moments
+
+        and the past are
+        nothing if they lead to this.'
+      - 'I must not let it lead to this. I will
+
+        fight, for the past and
+        for the kingdom.'
+  - name: Rise
+    lines:
+    - speaker: 0
+      pages:
+      - 'My soul, some of it is coming back. I feel weak,
+
+        but none of it
+        matters, I will still fight.'
+    - speaker: 0
+      pages:
+      - 'For my people, for my past. You were
+
+        right, all of this is bigger
+        than us,'
+      - so I must also do what needs to be done.
+    - speaker: 0
+      pages:
+      - End this suffering, once and for all.
+  lettersPerSecond: 17
+  pagePause: 0.7
+  shortestPage: 2.4
+  fade: 0.7
+  skipHold: 1.2
+  shake: 0.05
